@@ -37,3 +37,19 @@ export {
   invalidCellReference,
 } from "./diagnostics/rules.js";
 export { runXlsxDiagnostics } from "./diagnostics/run.js";
+
+export { analyzeWorkbook } from "./analyze.js";
+
+export {
+  hoverSharedString,
+  hoverStyle,
+  hoverFormula,
+} from "./hover/index.js";
+export type { StyleSummary, FormulaHoverResult } from "./hover/index.js";
+
+export {
+  definitionOfRelId,
+  definitionOfStyle,
+  definitionOfSharedString,
+} from "./definition/index.js";
+export type { RelDefinition, PartDefinition } from "./definition/index.js";

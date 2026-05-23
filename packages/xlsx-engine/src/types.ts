@@ -2,6 +2,7 @@
 // DefinedNameIndex class is defined in defined-names/index.ts which imports
 // DefinedName from this file.
 import type { DefinedNameIndex } from "./defined-names/index.js";
+import type { RelationshipGraph } from "@ooxml-tools/ooxml-core";
 
 // ─── CellInfo ─────────────────────────────────────────────────────────────────
 
@@ -86,4 +87,15 @@ export interface WorkbookGraph {
   sheets: WorksheetInfo[];
   definedNames: DefinedName[];
   definedNameIndex: DefinedNameIndex;
+  /**
+   * Map from sheet partPath (e.g. `"xl/worksheets/sheet1.xml"`) to its
+   * parsed cell data. Populated by `analyzeWorkbook` in T15.
+   */
+  worksheets: Map<string, { cells: Map<string, CellInfo>; dimension: string | undefined }>;
+  /** Shared string table. Populated by `analyzeWorkbook` in T15. */
+  sharedStrings: SharedStringIndex;
+  /** Style index. Populated by `analyzeWorkbook` in T15. */
+  styles: StyleIndex;
+  /** OPC relationship graph from the package, for relId resolution. */
+  relationships: RelationshipGraph;
 }
