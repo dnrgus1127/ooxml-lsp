@@ -36,6 +36,19 @@ importers:
         specifier: ^2.0.0
         version: 2.1.9
 
+  packages/docx-engine:
+    dependencies:
+      '@ooxml-tools/ooxml-core':
+        specifier: workspace:*
+        version: link:../ooxml-core
+    devDependencies:
+      '@ooxml-tools/test-fixtures':
+        specifier: workspace:*
+        version: link:../test-fixtures
+      vitest:
+        specifier: ^2.0.0
+        version: 2.1.9
+
   packages/ooxml-core:
     dependencies:
       '@xml-tools/ast':
@@ -70,9 +83,21 @@ importers:
 
   packages/sdk:
     dependencies:
+      '@ooxml-tools/docx-engine':
+        specifier: workspace:*
+        version: link:../docx-engine
       '@ooxml-tools/ooxml-core':
         specifier: workspace:*
         version: link:../ooxml-core
+      '@ooxml-tools/pptx-engine':
+        specifier: workspace:*
+        version: link:../pptx-engine
+      '@ooxml-tools/xlsx-engine':
+        specifier: workspace:*
+        version: link:../xlsx-engine
+      fflate:
+        specifier: ^0.8.0
+        version: 0.8.3
     devDependencies:
       '@ooxml-tools/test-fixtures':
         specifier: workspace:*

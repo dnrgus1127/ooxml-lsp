@@ -14,7 +14,11 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@ooxml-tools/ooxml-core": "workspace:*"
+    "@ooxml-tools/ooxml-core": "workspace:*",
+    "@ooxml-tools/xlsx-engine": "workspace:*",
+    "@ooxml-tools/docx-engine": "workspace:*",
+    "@ooxml-tools/pptx-engine": "workspace:*",
+    "fflate": "^0.8.0"
   },
   "devDependencies": {
     "@ooxml-tools/test-fixtures": "workspace:*",
