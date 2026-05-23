@@ -98,6 +98,75 @@ export interface DocumentPartInfo {
   endnoteRefs: EndnoteRef[];
 }
 
+// ─── CommentInfo ─────────────────────────────────────────────────────────────
+
+/**
+ * A single `<w:comment>` entry from `word/comments.xml`.
+ */
+export interface CommentInfo {
+  /** `w:id` attribute — matches `<w:commentReference w:id>` in document.xml. */
+  commentId: number;
+  /** `w:author` attribute. */
+  author: string;
+  /** `w:date` attribute (ISO 8601 string), if present. */
+  date?: string;
+  /** `w:initials` attribute, if present. */
+  initials?: string;
+  /** Plain-text content of the comment (all `<w:t>` text concatenated). */
+  textContent: string;
+  /** OPC part path of `word/comments.xml`. */
+  partPath: string;
+}
+
+// ─── FootnoteInfo ─────────────────────────────────────────────────────────────
+
+/**
+ * A single `<w:footnote>` entry from `word/footnotes.xml`.
+ */
+export interface FootnoteInfo {
+  /** `w:id` attribute. */
+  footnoteId: number;
+  /** `w:type` attribute (`"separator"`, `"continuationSeparator"`, or undefined for normal). */
+  footnoteType?: string;
+  /** Plain-text content of the footnote. */
+  textContent: string;
+  /** OPC part path. */
+  partPath: string;
+}
+
+// ─── EndnoteInfo ─────────────────────────────────────────────────────────────
+
+/**
+ * A single `<w:endnote>` entry from `word/endnotes.xml`.
+ */
+export interface EndnoteInfo {
+  /** `w:id` attribute. */
+  endnoteId: number;
+  /** `w:type` attribute, if present. */
+  endnoteType?: string;
+  /** Plain-text content of the endnote. */
+  textContent: string;
+  /** OPC part path. */
+  partPath: string;
+}
+
+// ─── HeaderFooterInfo ─────────────────────────────────────────────────────────
+
+/** Whether a part is a header (`<w:hdr>`) or footer (`<w:ftr>`). */
+export type HeaderFooterKind = "header" | "footer";
+
+/**
+ * Minimal metadata extracted from a `word/header*.xml` or `word/footer*.xml` part.
+ */
+export interface HeaderFooterInfo {
+  /** OPC part path. */
+  partPath: string;
+  /** Whether this is a header or footer. */
+  kind: HeaderFooterKind;
+  /** Plain-text content (all `<w:t>` text concatenated). */
+  textContent: string;
+}
+
 // ─── StyleInfo ────────────────────────────────────────────────────────────────
 
 /**
