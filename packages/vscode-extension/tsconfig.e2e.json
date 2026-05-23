@@ -1,0 +1,19 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "commonjs",
+    "moduleResolution": "node",
+    "lib": ["ES2022"],
+    "types": ["vscode", "mocha", "node"],
+    "strict": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "outDir": "dist",
+    "rootDir": ".",
+    "declaration": false,
+    "sourceMap": true,
+    "resolveJsonModule": true
+  },
+  "include": ["src/**/*.ts", "test/e2e/**/*.ts"],
+  "exclude": ["node_modules", "test/__mocks__", "test/virtual-fs", "test/client", "test/lsp", "test/custom-editor", "test/package-explorer", "test/commands"]
+}

@@ -33,6 +33,14 @@
         "priority": "default"
       }
     ],
+    "views": {
+      "explorer": [
+        {
+          "id": "ooxml.packageExplorer",
+          "name": "OOXML Package Explorer"
+        }
+      ]
+    },
     "commands": [
       {
         "command": "ooxml.openPackageExplorer",
@@ -45,13 +53,23 @@
       {
         "command": "ooxml.reload",
         "title": "OOXML: Reload Package"
+      },
+      {
+        "command": "ooxml.savePackage",
+        "title": "OOXML: Save Package"
+      },
+      {
+        "command": "ooxml.saveAsNewPackage",
+        "title": "OOXML: Save Package As…"
       }
     ]
   },
   "scripts": {
     "build": "esbuild src/extension.ts --bundle --platform=node --format=cjs --external:vscode --outfile=dist/extension.js",
+    "build:e2e": "tsc -p tsconfig.e2e.json",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:e2e": "node dist/test/e2e/runTests.js"
   },
   "dependencies": {
     "@ooxml-tools/lsp-server": "workspace:*",
@@ -59,8 +77,12 @@
     "vscode-languageclient": "^9.0.1"
   },
   "devDependencies": {
+    "@ooxml-tools/test-fixtures": "workspace:*",
+    "@types/mocha": "^10.0.0",
     "@types/vscode": "^1.85.0",
+    "@vscode/test-electron": "^2.4.0",
     "esbuild": "^0.21.0",
+    "mocha": "^10.4.0",
     "vitest": "^2.0.0"
   }
 }
