@@ -41,12 +41,25 @@ describe("loadPackage – valid packages", () => {
     expect(mainCt).toContain("spreadsheetml");
   });
 
-  it("relationships record has package-root rels", async () => {
+  it("relationships graph has package-root rels via getBySource", async () => {
     const { pkg } = await loadPackage(buildMinimalXlsx());
     // Root rels come from "_rels/.rels" → sourcePart ""
-    const rootRels = pkg.relationships[""];
-    expect(rootRels).toBeDefined();
-    expect(rootRels!.length).toBeGreaterThan(0);
+    const rootRels = pkg.relationships.getBySource("");
+    expect(rootRels.length).toBeGreaterThan(0);
+    // The root rel should point to the workbook
+    const workbookRel = rootRels[0];
+    expect(workbookRel?.resolvedTarget).toBeTruthy();
+  });
+
+  it("relationships graph resolves workbook part relationships", async () => {
+    const { pkg } = await loadPackage(buildMinimalXlsx());
+    // xl/_rels/workbook.xml.rels → sourcePart "xl/workbook.xml"
+    const workbookRels = pkg.relationships.getBySource("xl/workbook.xml");
+    expect(workbookRels.length).toBeGreaterThan(0);
+    // Each resolved relationship should have a non-empty resolvedTarget
+    for (const rel of workbookRels) {
+      expect(rel.resolvedTarget).toBeTruthy();
+    }
   });
 
   it("returns OoxmlPart objects with path + data", async () => {

@@ -3,8 +3,9 @@ import { parseContentTypes } from "./content-types/parser.js";
 import { createDiagnostic, DIAG_CODES } from "./diagnostics.js";
 import { detectKind } from "./detect.js";
 import { readOpcPackage } from "./opc/reader.js";
+import { RelationshipGraph } from "./relationships/graph.js";
 import { parseRelationships } from "./relationships/parser.js";
-import type { Diagnostic, OoxmlPackage, OoxmlPart, PackageKind, Relationship } from "./types.js";
+import type { Diagnostic, OoxmlPackage, OoxmlPart, PackageKind } from "./types.js";
 import { DiagnosticSeverity } from "./types.js";
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -81,8 +82,8 @@ export async function loadPackage(
     );
   }
 
-  // ── Step 3: .rels files → relationships record ──────────────────────────
-  const relationships: Record<string, Relationship[]> = {};
+  // ── Step 3: .rels files → RelationshipGraph (class) ─────────────────────
+  const relationships = new RelationshipGraph();
   for (const [partPath, bytes] of rawParts) {
     // Identify .rels parts by path pattern
     if (!partPath.includes("_rels/") || !partPath.endsWith(".rels")) continue;
@@ -91,8 +92,8 @@ export async function loadPackage(
       partPath,
       decodeBytes(bytes),
     );
-    relationships[sourcePart] = rels;
-    diagnostics.push(...relsDiags);
+    const dupDiags = relationships.addRelationships(sourcePart, rels);
+    diagnostics.push(...relsDiags, ...dupDiags);
   }
 
   // ── Step 4: detect kind ──────────────────────────────────────────────────

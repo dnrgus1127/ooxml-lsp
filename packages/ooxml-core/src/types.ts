@@ -1,3 +1,8 @@
+// Circular import type is intentional and safe — TypeScript erases it at runtime.
+// RelationshipGraph class is defined in relationships/graph.ts which imports
+// Relationship and Diagnostic from this file.
+import type { RelationshipGraph } from "./relationships/graph.js";
+
 // ─── Package kind ─────────────────────────────────────────────────────────────
 
 export type PackageKind = "docx" | "pptx" | "xlsx";
@@ -22,9 +27,6 @@ export interface Relationship {
   target: string;
   targetMode: RelationshipTargetMode;
 }
-
-/** Maps a source part path (e.g. "/_rels/.rels") to its relationships. */
-export type RelationshipGraph = Record<string, Relationship[]>;
 
 // ─── Content Types ───────────────────────────────────────────────────────────
 

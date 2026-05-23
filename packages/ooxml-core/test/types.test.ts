@@ -1,13 +1,12 @@
 import { describe, expect, it } from "vitest";
-import {
-  DiagnosticSeverity,
-  type ContentTypeMap,
-  type Diagnostic,
-  type OoxmlPackage,
-  type OoxmlPart,
-  type PackageKind,
-  type Relationship,
-  type RelationshipGraph,
+import { DiagnosticSeverity, RelationshipGraph } from "../src/index.js";
+import type {
+  ContentTypeMap,
+  Diagnostic,
+  OoxmlPackage,
+  OoxmlPart,
+  PackageKind,
+  Relationship,
 } from "../src/index.js";
 
 // ─── Runtime export checks ────────────────────────────────────────────────────
@@ -75,28 +74,32 @@ describe("type shapes", () => {
     expect(map.overrides["/word/document.xml"]).toBeDefined();
   });
 
-  it("RelationshipGraph maps source paths to relationship arrays", () => {
+  it("RelationshipGraph class supports addRelationships and getBySource", () => {
     const rel: Relationship = {
       id: "rId1",
       type: "http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument",
       target: "word/document.xml",
       targetMode: "Internal",
     };
-    const graph: RelationshipGraph = {
-      "/_rels/.rels": [rel],
-    };
-    expect(graph["/_rels/.rels"]).toHaveLength(1);
+    const graph = new RelationshipGraph();
+    graph.addRelationships("", [rel]);
+    const result = graph.getBySource("");
+    expect(result).toHaveLength(1);
+    expect(result[0]?.id).toBe("rId1");
+    expect(result[0]?.resolvedTarget).toBe("word/document.xml");
   });
 
   it("OoxmlPackage has kind, parts, contentTypes, relationships", () => {
+    const graph = new RelationshipGraph();
     const pkg: OoxmlPackage = {
       kind: "docx",
       parts: new Map(),
       contentTypes: { defaults: {}, overrides: {} },
-      relationships: {},
+      relationships: graph,
     };
     expect(pkg.kind).toBe("docx");
     expect(pkg.parts).toBeInstanceOf(Map);
+    expect(pkg.relationships).toBeInstanceOf(RelationshipGraph);
   });
 
   it("Diagnostic has all required fields", () => {
