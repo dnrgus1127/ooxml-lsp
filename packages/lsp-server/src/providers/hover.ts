@@ -110,7 +110,7 @@ export function createHoverProvider(workspace: OoxmlWorkspace): HoverHandler {
         const style = graph.styleIndex.byId.get(token);
         if (style !== undefined) {
           const chain = graph.styleIndex.resolveChain(token);
-          const chainNames = chain.map((s) => s.name ?? s.id).join(" → ");
+          const chainNames = chain.map((s) => s.name ?? s.styleId).join(" → ");
           markdown = `**Style \`${token}\`**: ${style.name ?? token}\n\nChain: ${chainNames}`;
         }
       }

@@ -147,7 +147,7 @@ export function createCompletionProvider(
           items.push({
             label: dn.name,
             kind: CompletionItemKind.Variable,
-            detail: `Defined name: ${dn.formula}`,
+            detail: `Defined name: ${dn.refersTo}`,
           });
         }
       } else if (analysis.kind === "docx") {

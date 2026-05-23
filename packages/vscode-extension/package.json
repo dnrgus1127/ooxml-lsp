@@ -65,7 +65,7 @@
     ]
   },
   "scripts": {
-    "build": "esbuild src/extension.ts --bundle --platform=node --format=cjs --external:vscode --outfile=dist/extension.js",
+    "build": "esbuild src/extension.ts --bundle --platform=node --format=cjs --external:vscode --external:@ooxml-tools/lsp-server --outfile=dist/extension.js",
     "build:e2e": "tsc -p tsconfig.e2e.json",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",

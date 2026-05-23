@@ -51,6 +51,9 @@ importers:
 
   packages/lsp-server:
     dependencies:
+      '@ooxml-tools/ooxml-core':
+        specifier: workspace:*
+        version: link:../ooxml-core
       '@ooxml-tools/sdk':
         specifier: workspace:*
         version: link:../sdk
