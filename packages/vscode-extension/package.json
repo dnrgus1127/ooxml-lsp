@@ -1,0 +1,66 @@
+{
+  "name": "@ooxml-tools/vscode-extension",
+  "version": "0.0.0",
+  "description": "VS Code extension for OOXML package editing with LSP support",
+  "engines": {
+    "vscode": "^1.85.0",
+    "node": ">=20.0.0"
+  },
+  "main": "dist/extension.js",
+  "activationEvents": [
+    "onCustomEditor:ooxml.xlsx",
+    "onCustomEditor:ooxml.docx",
+    "onCustomEditor:ooxml.pptx"
+  ],
+  "contributes": {
+    "customEditors": [
+      {
+        "viewType": "ooxml.xlsx",
+        "displayName": "OOXML Spreadsheet Editor",
+        "selector": [{ "filenamePattern": "*.xlsx" }],
+        "priority": "default"
+      },
+      {
+        "viewType": "ooxml.docx",
+        "displayName": "OOXML Document Editor",
+        "selector": [{ "filenamePattern": "*.docx" }],
+        "priority": "default"
+      },
+      {
+        "viewType": "ooxml.pptx",
+        "displayName": "OOXML Presentation Editor",
+        "selector": [{ "filenamePattern": "*.pptx" }],
+        "priority": "default"
+      }
+    ],
+    "commands": [
+      {
+        "command": "ooxml.openPackageExplorer",
+        "title": "OOXML: Open Package Explorer"
+      },
+      {
+        "command": "ooxml.validate",
+        "title": "OOXML: Validate Package"
+      },
+      {
+        "command": "ooxml.reload",
+        "title": "OOXML: Reload Package"
+      }
+    ]
+  },
+  "scripts": {
+    "build": "esbuild src/extension.ts --bundle --platform=node --format=cjs --external:vscode --outfile=dist/extension.js",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@ooxml-tools/lsp-server": "workspace:*",
+    "@ooxml-tools/sdk": "workspace:*",
+    "vscode-languageclient": "^9.0.1"
+  },
+  "devDependencies": {
+    "@types/vscode": "^1.85.0",
+    "esbuild": "^0.21.0",
+    "vitest": "^2.0.0"
+  }
+}

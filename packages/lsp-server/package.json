@@ -6,7 +6,8 @@
     ".": {
       "import": "./dist/index.js",
       "types": "./dist/index.d.ts"
-    }
+    },
+    "./dist/bin.js": "./dist/bin.js"
   },
   "bin": {
     "ooxml-lsp": "./dist/bin.js"
