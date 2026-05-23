@@ -28,3 +28,12 @@ export type { ParseSlideMasterResult } from "./slide-masters/parser.js";
 
 export { parseTheme } from "./theme/parser.js";
 export type { ParseThemeResult } from "./theme/parser.js";
+
+export { buildPresentationGraph } from "./graph/builder.js";
+
+export { InheritanceResolver } from "./inheritance/resolver.js";
+export type {
+  MissingLink,
+  ResolvedChain,
+  MatchedPlaceholder,
+} from "./inheritance/resolver.js";
