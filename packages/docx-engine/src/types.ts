@@ -98,6 +98,11 @@ export interface DocumentPartInfo {
   endnoteRefs: EndnoteRef[];
 }
 
+// Circular import types are intentional and safe — TypeScript erases them at runtime.
+import type { StyleIndex } from "./styles/index.js";
+import type { NumberingIndex } from "./numbering/index.js";
+import type { CommentIndex, FootnoteIndex, EndnoteIndex } from "./notes/index.js";
+
 // ─── CommentInfo ─────────────────────────────────────────────────────────────
 
 /**
@@ -246,10 +251,22 @@ export interface NumInstance {
 // ─── DocumentGraph ────────────────────────────────────────────────────────────
 
 /**
- * Top-level semantic model of a docx document (assembled in T20).
- * Additional indexes (StyleIndex, NumberingIndex, CommentIndex, …) are added
- * in T17 – T19.
+ * Fully-assembled semantic model of a docx document.
+ * Produced by `analyzeDocx()`.
  */
 export interface DocumentGraph {
+  /** Semantic references extracted from `word/document.xml`. */
   document: DocumentPartInfo;
+  /** Style definitions indexed by `styleId`. */
+  styleIndex: StyleIndex;
+  /** Numbering instances and abstract definitions. */
+  numberingIndex: NumberingIndex;
+  /** Comments from `word/comments.xml`, keyed by `commentId`. */
+  commentIndex: CommentIndex;
+  /** Footnotes from `word/footnotes.xml`, keyed by `footnoteId`. */
+  footnoteIndex: FootnoteIndex;
+  /** Endnotes from `word/endnotes.xml`, keyed by `endnoteId`. */
+  endnoteIndex: EndnoteIndex;
+  /** Parsed header and footer parts. */
+  headerFooters: HeaderFooterInfo[];
 }

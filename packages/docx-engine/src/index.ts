@@ -47,3 +47,24 @@ export { parseHeaderFooter } from "./header-footer/parser.js";
 export type { ParseHeaderFooterResult } from "./header-footer/parser.js";
 
 export { CommentIndex, FootnoteIndex, EndnoteIndex } from "./notes/index.js";
+
+export { DOCX_DIAG_CODES } from "./diagnostics/codes.js";
+export type { DocxDiagCode } from "./diagnostics/codes.js";
+
+export { analyzeDocx } from "./analyze.js";
+
+export {
+  hoverStyle,
+  hoverComment,
+  hoverFootnote,
+  hoverEndnote,
+} from "./hover/index.js";
+export type { StyleHoverResult } from "./hover/index.js";
+
+export {
+  definitionOfStyle,
+  definitionOfComment,
+  definitionOfFootnote,
+  definitionOfEndnote,
+} from "./definition/index.js";
+export type { PartDefinition } from "./definition/index.js";
