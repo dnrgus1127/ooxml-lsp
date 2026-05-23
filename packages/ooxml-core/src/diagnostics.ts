@@ -18,6 +18,8 @@ export const DIAG_CODES = {
   MISSING_REQUIRED_PART: "OXML006",
   /** XML in a part is not well-formed. */
   MALFORMED_XML: "OXML007",
+  /** A .rels file contains two Relationship elements with the same Id. */
+  DUPLICATE_REL_ID: "OXML008",
 } as const;
 
 export type DiagCode = (typeof DIAG_CODES)[keyof typeof DIAG_CODES];

@@ -6,7 +6,6 @@ export type {
   OoxmlPart,
   PackageKind,
   Relationship,
-  RelationshipGraph,
   RelationshipTargetMode,
 } from "./types.js";
 
@@ -23,6 +22,12 @@ export { detectKind } from "./detect.js";
 export { ContentTypeMap } from "./content-types/index.js";
 export { parseContentTypes } from "./content-types/index.js";
 export type { ParseContentTypesResult } from "./content-types/index.js";
+
+export { RelationshipGraph, parseRelationships } from "./relationships/index.js";
+export type {
+  ResolvedRelationship,
+  ParseRelationshipsResult,
+} from "./relationships/index.js";
 
 export { parseXml, walkElements, tokenRange, elementRange } from "./xml/index.js";
 export type {
