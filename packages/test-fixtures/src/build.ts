@@ -352,3 +352,117 @@ export function buildXlsxWithDefinedName(): ArrayBuffer {
     "xl/styles.xml": enc(styles),
   });
 }
+
+// ─── DOCX with styles, numbering, and comment reference ───────────────────────
+
+/**
+ * Builds a docx package with:
+ * - A paragraph using style "Heading1" (`<w:pStyle>`)
+ * - A run using character style "Strong" (`<w:rStyle>`)
+ * - A numbering usage (`<w:numPr>` numId=1, ilvl=0)
+ * - A comment reference (`<w:commentReference w:id="1">`)
+ * - A body-level section with page size (`<w:sectPr>/<w:pgSz>`)
+ *
+ * Used to test `parseDocumentXml` in `@ooxml-tools/docx-engine`.
+ */
+export function buildDocxWithStyleAndComment(): ArrayBuffer {
+  const contentTypes = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
+  <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
+  <Default Extension="xml" ContentType="application/xml"/>
+  <Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>
+  <Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/>
+  <Override PartName="/word/numbering.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.numbering+xml"/>
+  <Override PartName="/word/comments.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.comments+xml"/>
+</Types>`;
+
+  const rootRels = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/>
+</Relationships>`;
+
+  const docBody = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"
+            xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+  <w:body>
+    <w:p>
+      <w:pPr>
+        <w:pStyle w:val="Heading1"/>
+        <w:numPr>
+          <w:ilvl w:val="0"/>
+          <w:numId w:val="1"/>
+        </w:numPr>
+      </w:pPr>
+      <w:r>
+        <w:rPr><w:rStyle w:val="Strong"/></w:rPr>
+        <w:t>Styled and numbered text</w:t>
+      </w:r>
+      <w:commentRangeStart w:id="1"/>
+      <w:r><w:t>commented text</w:t></w:r>
+      <w:commentRangeEnd w:id="1"/>
+      <w:r>
+        <w:rPr><w:rStyle w:val="CommentReference"/></w:rPr>
+        <w:commentReference w:id="1"/>
+      </w:r>
+    </w:p>
+    <w:sectPr>
+      <w:pgSz w:w="12240" w:h="15840"/>
+    </w:sectPr>
+  </w:body>
+</w:document>`;
+
+  const documentRels = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>
+  <Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/numbering" Target="numbering.xml"/>
+  <Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/comments" Target="comments.xml"/>
+</Relationships>`;
+
+  const docStyles = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+  <w:style w:type="paragraph" w:default="1" w:styleId="Normal">
+    <w:name w:val="Normal"/>
+  </w:style>
+  <w:style w:type="paragraph" w:styleId="Heading1">
+    <w:name w:val="heading 1"/>
+    <w:basedOn w:val="Normal"/>
+  </w:style>
+  <w:style w:type="character" w:styleId="Strong">
+    <w:name w:val="Strong"/>
+  </w:style>
+  <w:style w:type="character" w:styleId="CommentReference">
+    <w:name w:val="annotation reference"/>
+  </w:style>
+</w:styles>`;
+
+  const numbering = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:numbering xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+  <w:abstractNum w:abstractNumId="0">
+    <w:lvl w:ilvl="0">
+      <w:start w:val="1"/>
+      <w:numFmt w:val="bullet"/>
+      <w:lvlText w:val="&#x2022;"/>
+    </w:lvl>
+  </w:abstractNum>
+  <w:num w:numId="1">
+    <w:abstractNumId w:val="0"/>
+  </w:num>
+</w:numbering>`;
+
+  const comments = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:comments xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+  <w:comment w:id="1" w:author="Test Author" w:date="2024-01-01T00:00:00Z" w:initials="TA">
+    <w:p><w:r><w:t>A comment</w:t></w:r></w:p>
+  </w:comment>
+</w:comments>`;
+
+  return zip({
+    "[Content_Types].xml": enc(contentTypes),
+    "_rels/.rels": enc(rootRels),
+    "word/document.xml": enc(docBody),
+    "word/_rels/document.xml.rels": enc(documentRels),
+    "word/styles.xml": enc(docStyles),
+    "word/numbering.xml": enc(numbering),
+    "word/comments.xml": enc(comments),
+  });
+}

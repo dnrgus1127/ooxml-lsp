@@ -1,0 +1,23 @@
+{
+  "name": "@ooxml-tools/docx-engine",
+  "version": "0.0.0",
+  "type": "module",
+  "exports": {
+    ".": {
+      "import": "./dist/index.js",
+      "types": "./dist/index.d.ts"
+    }
+  },
+  "scripts": {
+    "build": "tsc --project tsconfig.json",
+    "typecheck": "tsc --project tsconfig.json --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@ooxml-tools/ooxml-core": "workspace:*"
+  },
+  "devDependencies": {
+    "@ooxml-tools/test-fixtures": "workspace:*",
+    "vitest": "^2.0.0"
+  }
+}
