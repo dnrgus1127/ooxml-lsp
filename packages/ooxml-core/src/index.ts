@@ -1,5 +1,4 @@
 export type {
-  ContentTypeMap,
   Diagnostic,
   DiagnosticPosition,
   DiagnosticRange,
@@ -18,6 +17,10 @@ export type { CreateDiagnosticInput, DiagCode } from "./diagnostics.js";
 
 export { OpcReadError, readOpcPackage } from "./opc/reader.js";
 export type { ReadOpcOptions, ReadOpcResult } from "./opc/reader.js";
+
+export { ContentTypeMap } from "./content-types/index.js";
+export { parseContentTypes } from "./content-types/index.js";
+export type { ParseContentTypesResult } from "./content-types/index.js";
 
 export { parseXml, walkElements, tokenRange, elementRange } from "./xml/index.js";
 export type {
