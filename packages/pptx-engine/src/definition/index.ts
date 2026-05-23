@@ -8,7 +8,13 @@ export interface PartDefinition {
   partPath: string;
 }
 
-// ─── definitionOfLayout ───────────────────────────────────────────────────────
+/** A "go to definition" result resolving a relationship Id to its target. */
+export interface RelDefinition {
+  /** Resolved part path of the relationship target. */
+  targetPart: string;
+}
+
+// ─── definitionOfSlideLayout ─────────────────────────────────────────────────
 
 /**
  * Returns the layout part that a slide references.
@@ -17,7 +23,7 @@ export interface PartDefinition {
  * @param slidePartPath Part path of the slide.
  * @returns             `{ partPath }` of the layout, or `undefined` when not found.
  */
-export function definitionOfLayout(
+export function definitionOfSlideLayout(
   graph: PresentationGraph,
   slidePartPath: string,
 ): PartDefinition | undefined {
@@ -27,7 +33,7 @@ export function definitionOfLayout(
   return { partPath: slide.layoutPartPath };
 }
 
-// ─── definitionOfMaster ───────────────────────────────────────────────────────
+// ─── definitionOfSlideMaster ─────────────────────────────────────────────────
 
 /**
  * Returns the slide master part that a layout references.
@@ -36,7 +42,7 @@ export function definitionOfLayout(
  * @param layoutPartPath  Part path of the slide layout.
  * @returns               `{ partPath }` of the master, or `undefined` when not found.
  */
-export function definitionOfMaster(
+export function definitionOfSlideMaster(
   graph: PresentationGraph,
   layoutPartPath: string,
 ): PartDefinition | undefined {
@@ -63,4 +69,47 @@ export function definitionOfTheme(
   if (master === undefined) return undefined;
   if (master.themePartPath === "") return undefined;
   return { partPath: master.themePartPath };
+}
+
+// ─── definitionOfThemeColorKey ───────────────────────────────────────────────
+
+/**
+ * Returns the theme part as the "definition" of a color key reference.
+ * Used for go-to-definition on `<a:schemeClr val="accent1">` — navigates to
+ * the theme XML where the color is defined.
+ *
+ * @param graph          Assembled presentation graph.
+ * @param themePartPath  Part path of the theme.
+ * @param key            Theme color key (e.g. `"accent1"`).
+ * @returns              `{ partPath }` or `undefined` when the key or theme is absent.
+ */
+export function definitionOfThemeColorKey(
+  graph: PresentationGraph,
+  themePartPath: string,
+  key: string,
+): PartDefinition | undefined {
+  const theme = graph.themes.get(themePartPath);
+  if (theme === undefined) return undefined;
+  if (!theme.clrScheme.has(key)) return undefined;
+  return { partPath: themePartPath };
+}
+
+// ─── definitionOfRelId ────────────────────────────────────────────────────────
+
+/**
+ * Resolves a relationship Id to its target part path.
+ *
+ * @param graph       Assembled presentation graph.
+ * @param sourcePart  Source part that owns the relationship.
+ * @param relId       Relationship Id, e.g. `"rId1"`.
+ * @returns           `{ targetPart }` or `undefined` when the Id is unknown.
+ */
+export function definitionOfRelId(
+  graph: PresentationGraph,
+  sourcePart: string,
+  relId: string,
+): RelDefinition | undefined {
+  const resolved = graph.relationships.resolve(sourcePart, relId);
+  if (resolved === undefined) return undefined;
+  return { targetPart: resolved.resolvedTarget };
 }

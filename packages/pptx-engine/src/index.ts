@@ -53,12 +53,14 @@ export { runPptxDiagnostics } from "./diagnostics/run.js";
 export { PPTX_DIAG_CODES } from "./diagnostics/codes.js";
 export type { PptxDiagCode } from "./diagnostics/codes.js";
 
-export { hoverThemeColor, hoverSlideInfo } from "./hover/index.js";
+export { hoverThemeColor, hoverSlideInfo, hoverSlideChain, hoverPlaceholder } from "./hover/index.js";
 export type { SlideHoverInfo } from "./hover/index.js";
 
 export {
-  definitionOfLayout,
-  definitionOfMaster,
+  definitionOfSlideLayout,
+  definitionOfSlideMaster,
   definitionOfTheme,
+  definitionOfThemeColorKey,
+  definitionOfRelId,
 } from "./definition/index.js";
-export type { PartDefinition } from "./definition/index.js";
+export type { PartDefinition, RelDefinition } from "./definition/index.js";

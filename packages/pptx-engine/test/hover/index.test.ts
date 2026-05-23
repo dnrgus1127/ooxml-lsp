@@ -6,6 +6,8 @@ import { InheritanceResolver } from "../../src/inheritance/resolver.js";
 import {
   hoverThemeColor,
   hoverSlideInfo,
+  hoverSlideChain,
+  hoverPlaceholder,
 } from "../../src/hover/index.js";
 
 describe("hoverThemeColor", () => {
@@ -49,5 +51,40 @@ describe("hoverSlideInfo", () => {
     const graph = buildPresentationGraph(pkg);
     const info = hoverSlideInfo(graph, "ppt/slides/noSuchSlide.xml");
     expect(info).toBeUndefined();
+  });
+});
+
+describe("hoverSlideChain", () => {
+  it("returns chain summary string with → separators", async () => {
+    const { pkg } = await loadPackage(buildMinimalPptx());
+    const graph = buildPresentationGraph(pkg);
+    const resolver = new InheritanceResolver(graph);
+    const summary = hoverSlideChain(graph, resolver, "ppt/slides/slide1.xml");
+    expect(summary).toBeDefined();
+    expect(summary).toContain("→");
+    expect(summary).toMatch(/slide1\.xml/);
+  });
+
+  it("returns undefined for unknown slide", async () => {
+    const { pkg } = await loadPackage(buildMinimalPptx());
+    const graph = buildPresentationGraph(pkg);
+    const resolver = new InheritanceResolver(graph);
+    const summary = hoverSlideChain(graph, resolver, "ppt/slides/noSuch.xml");
+    expect(summary).toBeUndefined();
+  });
+});
+
+describe("hoverPlaceholder", () => {
+  it("returns a string containing placeholder type info", async () => {
+    const { pkg } = await loadPackage(buildMinimalPptx());
+    const graph = buildPresentationGraph(pkg);
+    const resolver = new InheritanceResolver(graph);
+    const slide = graph.slides.get("ppt/slides/slide1.xml");
+    expect(slide).toBeDefined();
+    const ph = slide!.placeholders[0];
+    if (ph === undefined) return; // skip if no placeholders in fixture
+    const summary = hoverPlaceholder(graph, resolver, "ppt/slides/slide1.xml", ph);
+    expect(typeof summary).toBe("string");
+    expect(summary.length).toBeGreaterThan(0);
   });
 });
