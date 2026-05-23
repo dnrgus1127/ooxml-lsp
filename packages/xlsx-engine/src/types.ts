@@ -1,3 +1,8 @@
+// Circular import type is intentional and safe — TypeScript erases it at runtime.
+// DefinedNameIndex class is defined in defined-names/index.ts which imports
+// DefinedName from this file.
+import type { DefinedNameIndex } from "./defined-names/index.js";
+
 // ─── CellInfo ─────────────────────────────────────────────────────────────────
 
 /**
@@ -73,9 +78,6 @@ export interface DefinedName {
   /** The formula / range string (element text content). */
   refersTo: string;
 }
-
-/** Map from name → DefinedName for O(1) lookup (populated in T13). */
-export type DefinedNameIndex = Map<string, DefinedName>;
 
 // ─── WorkbookGraph ───────────────────────────────────────────────────────────
 
