@@ -13,6 +13,8 @@ import { parseSlide } from "../slides/parser.js";
 import { parseSlideLayout } from "../slide-layouts/parser.js";
 import { parseSlideMaster } from "../slide-masters/parser.js";
 import { parseTheme } from "../theme/parser.js";
+import { buildDrawingIndex } from "../drawings/index.js";
+import { buildChartIndex } from "../charts/index.js";
 
 // ─── Decode helper ────────────────────────────────────────────────────────────
 
@@ -170,14 +172,20 @@ export function buildPresentationGraph(pkg: OoxmlPackage): PresentationGraph {
     }
   }
 
+  const drawings = buildDrawingIndex(pkg, slidePartPaths);
+  const charts = buildChartIndex(pkg, [
+    ...slidePartPaths,
+    ...[...drawings.keys()],
+  ]);
+
   return {
     presentationPart,
     slides,
     slideLayouts,
     slideMasters,
     themes,
-    drawings: new Map(),
-    charts: new Map(),
+    drawings,
+    charts,
     relationships,
   };
 }

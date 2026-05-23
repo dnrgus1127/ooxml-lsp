@@ -31,6 +31,15 @@ export type { ParseThemeResult } from "./theme/parser.js";
 
 export { buildPresentationGraph } from "./graph/builder.js";
 
+export { buildDrawingIndex } from "./drawings/index.js";
+export { buildChartIndex } from "./charts/index.js";
+
+export {
+  resolveThemeColorKey,
+  resolveThemeColorFromScheme,
+  resolveSlideThemeColor,
+} from "./theme/colors.js";
+
 export { InheritanceResolver } from "./inheritance/resolver.js";
 export type {
   MissingLink,
