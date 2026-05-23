@@ -1,3 +1,26 @@
+// ─── CellInfo ─────────────────────────────────────────────────────────────────
+
+/**
+ * Data extracted from a single `<c>` element in a worksheet.
+ * Cell address is the key in the `cells` Map returned by `parseWorksheet`.
+ */
+export interface CellInfo {
+  /** Cell address, e.g. `"A1"`. */
+  ref: string;
+  /**
+   * Cell type from the `t` attribute.
+   * Common values: `"s"` (shared string), `"n"` (number, default),
+   * `"b"` (boolean), `"str"` (formula string), `"inlineStr"`, `"e"` (error).
+   */
+  type: string;
+  /** Zero-based style index from the `s` attribute, if present. */
+  styleIndex: number | undefined;
+  /** Raw value string from the `<v>` child element, if present. */
+  value: string | undefined;
+  /** Formula string from the `<f>` child element, if present. */
+  formula: string | undefined;
+}
+
 // ─── WorksheetInfo ────────────────────────────────────────────────────────────
 
 /** Metadata for a single worksheet entry from workbook.xml <sheets>. */
