@@ -19,6 +19,8 @@ export type { ReadOpcOptions, ReadOpcResult } from "./opc/reader.js";
 
 export { detectKind } from "./detect.js";
 
+export { loadPackage } from "./load.js";
+
 export { ContentTypeMap } from "./content-types/index.js";
 export { parseContentTypes } from "./content-types/index.js";
 export type { ParseContentTypesResult } from "./content-types/index.js";
