@@ -18,3 +18,13 @@ export type { CreateDiagnosticInput, DiagCode } from "./diagnostics.js";
 
 export { OpcReadError, readOpcPackage } from "./opc/reader.js";
 export type { ReadOpcOptions, ReadOpcResult } from "./opc/reader.js";
+
+export { parseXml, walkElements, tokenRange, elementRange } from "./xml/index.js";
+export type {
+  ParseXmlResult,
+  XmlDocument,
+  XmlElement,
+  WalkVisitor,
+  Range,
+  TokenPosition,
+} from "./xml/index.js";
