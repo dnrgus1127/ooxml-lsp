@@ -5,8 +5,11 @@ import * as vscode from "vscode";
 import { LanguageClient } from "vscode-languageclient/node.js";
 import { OoxmlExtensionState } from "./state.js";
 import { OoxmlContentProvider } from "./virtual-fs/provider.js";
+import { OoxmlWritableContentProvider } from "./virtual-fs/writable.js";
 import { createLanguageClient } from "./client/index.js";
 import { registerCommands } from "./commands/index.js";
+import { registerSavePackage } from "./commands/save.js";
+import { registerSaveAs } from "./commands/save-as.js";
 import { OoxmlCustomEditorProvider } from "./custom-editor/provider.js";
 import { OoxmlPackageTreeProvider } from "./package-explorer/tree.js";
 
@@ -35,8 +38,20 @@ export function activate(context: vscode.ExtensionContext): void {
     );
   }
 
+  // ── Writable provider (tracks edits to virtual docs → LSP + state) ─────────
+  const writableProvider = new OoxmlWritableContentProvider(state, client);
+  context.subscriptions.push(
+    writableProvider.register((listener) =>
+      vscode.workspace.onDidChangeTextDocument(listener),
+    ),
+  );
+
   // ── Custom editor providers ────────────────────────────────────────────────
-  const readFile: (uri: vscode.Uri) => Promise<Uint8Array> = (uri) =>
+  const writeFileFn = async (uri: string, content: Uint8Array) => {
+    await vscode.workspace.fs.writeFile(vscode.Uri.parse(uri), content);
+  };
+
+  const readFile = (uri: vscode.Uri) =>
     vscode.workspace.fs.readFile(uri).then((u8) => new Uint8Array(u8));
 
   const customEditorProvider = new OoxmlCustomEditorProvider(
@@ -82,13 +97,33 @@ export function activate(context: vscode.ExtensionContext): void {
   // ── Commands ───────────────────────────────────────────────────────────────
   registerCommands(vscode, context, state);
 
-  // Override openPackageExplorer command to also open the tree.
   context.subscriptions.push(
     vscode.commands.registerCommand("ooxml.openPackageExplorer", () => {
-      void vscode.commands.executeCommand(
-        "ooxml.packageExplorer.focus",
-      );
+      void vscode.commands.executeCommand("ooxml.packageExplorer.focus");
     }),
+  );
+
+  context.subscriptions.push(
+    registerSavePackage(
+      (cmd, fn) => vscode.commands.registerCommand(cmd, fn),
+      state,
+      writeFileFn,
+    ),
+  );
+
+  context.subscriptions.push(
+    registerSaveAs(
+      (cmd, fn) => vscode.commands.registerCommand(cmd, fn),
+      state,
+      (opts) =>
+        vscode.window.showSaveDialog({
+          defaultUri: opts.defaultUri
+            ? vscode.Uri.parse(opts.defaultUri)
+            : undefined,
+          filters: opts.filters,
+        }),
+      writeFileFn,
+    ),
   );
 }
 

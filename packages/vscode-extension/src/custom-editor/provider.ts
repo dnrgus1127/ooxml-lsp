@@ -87,6 +87,7 @@ export class OoxmlCustomEditorProvider {
       kind,
       parts,
       originalUri: uri.toString(),
+      pkg,
     });
 
     // Notify the LSP server about the newly loaded package.
