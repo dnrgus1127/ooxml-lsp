@@ -20,6 +20,8 @@ export const DIAG_CODES = {
   MALFORMED_XML: "OXML007",
   /** A .rels file contains two Relationship elements with the same Id. */
   DUPLICATE_REL_ID: "OXML008",
+  /** A style's basedOn chain contains a cycle. */
+  BASEDON_CYCLE: "OXML009",
 } as const;
 
 export type DiagCode = (typeof DIAG_CODES)[keyof typeof DIAG_CODES];

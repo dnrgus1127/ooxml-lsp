@@ -98,6 +98,82 @@ export interface DocumentPartInfo {
   endnoteRefs: EndnoteRef[];
 }
 
+// ─── StyleInfo ────────────────────────────────────────────────────────────────
+
+/**
+ * Parsed representation of a single `<w:style>` element from `word/styles.xml`.
+ */
+export interface StyleInfo {
+  /** `w:styleId` attribute — unique identifier for this style. */
+  styleId: string;
+  /** `w:type` attribute — kind of style. */
+  type: StyleType;
+  /** Human-readable name from `<w:name w:val>`. */
+  name: string;
+  /** Whether this is the default style (`w:default="1"`). */
+  isDefault: boolean;
+  /** `<w:basedOn w:val>` — parent style to inherit from, if any. */
+  basedOn?: string;
+  /** `<w:next w:val>` — style to apply after pressing Enter. */
+  next?: string;
+  /** `<w:link w:val>` — linked counterpart style. */
+  link?: string;
+}
+
+// ─── AbstractNumLevel ─────────────────────────────────────────────────────────
+
+/**
+ * A single level within an abstractNum definition (`<w:lvl>`).
+ */
+export interface AbstractNumLevel {
+  /** 0-based level index (`w:ilvl`). */
+  ilvl: number;
+  /** Number format string (`<w:numFmt w:val>`), e.g. `"decimal"`, `"bullet"`. */
+  numFmt: string;
+  /** Level text template (`<w:lvlText w:val>`). */
+  lvlText: string;
+  /** Start value (`<w:start w:val>`). */
+  start: number;
+}
+
+// ─── AbstractNum ─────────────────────────────────────────────────────────────
+
+/**
+ * An abstract numbering definition (`<w:abstractNum>`).
+ */
+export interface AbstractNum {
+  /** `w:abstractNumId` attribute value. */
+  abstractNumId: number;
+  /** All levels defined for this abstract num. */
+  levels: AbstractNumLevel[];
+}
+
+// ─── LevelOverride ───────────────────────────────────────────────────────────
+
+/**
+ * A level override from `<w:lvlOverride>` inside a `<w:num>`.
+ */
+export interface LevelOverride {
+  /** 0-based level index (`w:ilvl`). */
+  ilvl: number;
+  /** Override start value from `<w:startOverride w:val>`. */
+  startOverride?: number;
+}
+
+// ─── NumInstance ─────────────────────────────────────────────────────────────
+
+/**
+ * A concrete numbering instance (`<w:num>`).
+ */
+export interface NumInstance {
+  /** `w:numId` attribute value. */
+  numId: number;
+  /** Referenced abstract num id from `<w:abstractNumId w:val>`. */
+  abstractNumId: number;
+  /** Level overrides from `<w:lvlOverride>` children. */
+  levelOverrides: LevelOverride[];
+}
+
 // ─── DocumentGraph ────────────────────────────────────────────────────────────
 
 /**
