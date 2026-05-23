@@ -64,6 +64,9 @@ importers:
       '@ooxml-tools/test-fixtures':
         specifier: workspace:*
         version: link:../test-fixtures
+      fflate:
+        specifier: ^0.8.0
+        version: 0.8.3
       vitest:
         specifier: ^2.0.0
         version: 2.1.9

@@ -1,5 +1,5 @@
 import type { OoxmlPackage, OoxmlPart, PackageKind } from "@ooxml-tools/ooxml-core";
-import { ContentTypeMap, RelationshipGraph } from "@ooxml-tools/ooxml-core";
+import { ContentTypeMap, RelationshipGraph, parseRelationships } from "@ooxml-tools/ooxml-core";
 import { dispatchAnalyze } from "@ooxml-tools/sdk";
 import type { DispatchResult } from "@ooxml-tools/sdk";
 
@@ -81,6 +81,7 @@ function buildPackage(kind: PackageKind, descriptors: PartDescriptor[]): OoxmlPa
   const parts = new Map<string, OoxmlPart>();
   const relationships = new RelationshipGraph();
   const contentTypes = new ContentTypeMap();
+  const decoder = new TextDecoder();
 
   for (const { path, text } of descriptors) {
     const data =
@@ -88,5 +89,32 @@ function buildPackage(kind: PackageKind, descriptors: PartDescriptor[]): OoxmlPa
     parts.set(path, { path, data });
   }
 
+  // Parse all .rels files and populate the relationship graph.
+  // Mirror the logic in ooxml-core/src/load.ts.
+  for (const [path, part] of parts) {
+    if (!path.includes("_rels/") || !path.endsWith(".rels")) continue;
+    const sourcePart = relsPathToSourcePart(path);
+    const xmlText = decoder.decode(part.data);
+    const { rels } = parseRelationships(path, xmlText);
+    relationships.addRelationships(sourcePart, rels);
+  }
+
   return { kind, parts, contentTypes, relationships };
+}
+
+/**
+ * Converts a `.rels` part path to the source part it describes.
+ * Mirrors the private helper in ooxml-core/src/load.ts.
+ *
+ * Examples:
+ *   "_rels/.rels"                  → ""              (package root)
+ *   "xl/_rels/workbook.xml.rels"   → "xl/workbook.xml"
+ */
+function relsPathToSourcePart(relsPath: string): string {
+  const match = relsPath.match(/^((?:[^/]+\/)*)_rels\/(.+)\.rels$/);
+  if (!match) return "";
+  const dir = match[1] ?? "";
+  const file = match[2] ?? "";
+  if (file === ".") return "";
+  return dir + file;
 }

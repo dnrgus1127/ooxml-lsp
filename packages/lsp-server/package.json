@@ -23,6 +23,7 @@
   },
   "devDependencies": {
     "@ooxml-tools/test-fixtures": "workspace:*",
+    "fflate": "^0.8.0",
     "vitest": "^2.0.0"
   }
 }
