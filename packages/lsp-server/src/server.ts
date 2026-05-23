@@ -13,6 +13,9 @@ import {
 } from "./protocol.js";
 import type { PackageLoadedParams, PartUpdatedParams } from "./protocol.js";
 import { publishAllPartDiagnostics } from "./diagnostics/publish.js";
+import { createHoverProvider } from "./providers/hover.js";
+import { createDefinitionProvider } from "./providers/definition.js";
+import { createCompletionProvider } from "./providers/completion.js";
 
 // ─── createServer ─────────────────────────────────────────────────────────────
 
@@ -62,10 +65,19 @@ export function createServer(connection?: Connection): Connection {
     },
   );
 
+  // ── Hover ──────────────────────────────────────────────────────────────────
+  conn.onHover(createHoverProvider(workspace));
+
+  // ── Definition ─────────────────────────────────────────────────────────────
+  conn.onDefinition(createDefinitionProvider(workspace));
+
+  // ── Completion ─────────────────────────────────────────────────────────────
+  conn.onCompletion(createCompletionProvider(workspace));
+
   // Attach document manager so text-sync events are tracked.
   documents.listen(conn);
 
-  // Expose the workspace on the connection object for testability (T29).
+  // Expose the workspace on the connection object for testability.
   (conn as Connection & { __workspace: OoxmlWorkspace }).__workspace = workspace;
 
   return conn;
