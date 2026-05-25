@@ -1,0 +1,29 @@
+{
+  "name": "@ooxml-tools/ms-validator-bin",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Prebuilt .NET sidecar binaries for ms-validator (per RID)",
+  "files": [
+    "osx-arm64/",
+    "osx-x64/",
+    "linux-x64/",
+    "win-x64/"
+  ],
+  "scripts": {
+    "build:osx-arm64": "dotnet publish ../../dotnet/OoxmlValidatorService/OoxmlValidatorService.csproj -c Release -r osx-arm64 -o osx-arm64",
+    "build:osx-x64": "dotnet publish ../../dotnet/OoxmlValidatorService/OoxmlValidatorService.csproj -c Release -r osx-x64 -o osx-x64",
+    "build:linux-x64": "dotnet publish ../../dotnet/OoxmlValidatorService/OoxmlValidatorService.csproj -c Release -r linux-x64 -o linux-x64",
+    "build:win-x64": "dotnet publish ../../dotnet/OoxmlValidatorService/OoxmlValidatorService.csproj -c Release -r win-x64 -o win-x64"
+  },
+  "keywords": [
+    "ooxml",
+    "openxml",
+    "validator",
+    "dotnet",
+    "native"
+  ],
+  "license": "MIT",
+  "engines": {
+    "node": ">=18"
+  }
+}

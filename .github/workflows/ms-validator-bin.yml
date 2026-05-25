@@ -1,0 +1,188 @@
+# ms-validator-bin.yml
+#
+# Builds the ooxml-msvalidator .NET sidecar binary for all supported RIDs and
+# uploads each artifact for use by the ms-validator-bin package.
+#
+# .NET version decision (2026-05):
+#   - docs/14 originally specified net8.0 (LTS).
+#   - The local dev environment has dotnet 10.0.107 only, so the csproj currently
+#     targets net10.0 to keep local builds working.
+#   - This CI workflow therefore installs dotnet 10.x to match the csproj until
+#     net8.0 is re-adopted.  The csproj TODO comment ("switch to net8.0 once .NET 8
+#     SDK is provisioned on CI") records the intent for that future backport.
+#
+# AOT vs JIT toggle:
+#   - Each job first attempts AOT (PublishAot=true) via the EnableAot=true matrix
+#     env variable which is passed as -p:PublishAot=true on the dotnet publish call.
+#   - If AOT fails (continue-on-error: true), a second step publishes with
+#     PublishAot=false / PublishSingleFile=true as a fallback.
+#   - The csproj defaults to PublishAot=false so the fallback step always succeeds
+#     even if the AOT step was skipped.
+#
+# codesign / notarization (macOS):
+#   After the binary is produced, an optional codesign step runs when the
+#   APPLE_DEVELOPER_ID secret is available (placeholder — fill in org secret names).
+#   Notarization is left as a manual follow-up step documented in
+#   packages/ms-validator-bin/README.md.
+
+name: Build ms-validator-bin
+
+on:
+  push:
+    tags:
+      - 'ms-validator-bin/v*'
+  pull_request:
+    paths:
+      - 'dotnet/**'
+  workflow_dispatch:
+    inputs:
+      enable_aot:
+        description: 'Attempt AOT compilation (may fail if native toolchain is incomplete)'
+        required: false
+        default: 'true'
+        type: choice
+        options:
+          - 'true'
+          - 'false'
+
+env:
+  DOTNET_VERSION: '10.x'
+  PROJECT_PATH: dotnet/OoxmlValidatorService/OoxmlValidatorService.csproj
+
+jobs:
+  build:
+    name: Build (${{ matrix.rid }})
+    runs-on: ${{ matrix.os }}
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - rid: osx-arm64
+            os: macos-14
+          - rid: osx-x64
+            os: macos-13
+          - rid: linux-x64
+            os: ubuntu-latest
+          - rid: win-x64
+            os: windows-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # ── .NET SDK ───────────────────────────────────────────────────────────
+      - name: Setup .NET ${{ env.DOTNET_VERSION }}
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+
+      # ── Native toolchain / AOT deps (macOS) ───────────────────────────────
+      - name: Install native deps (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          brew install openssl@3 brotli
+          echo "OPENSSL_ROOT_DIR=$(brew --prefix openssl@3)" >> "$GITHUB_ENV"
+
+      # ── Native toolchain / AOT deps (Linux) ───────────────────────────────
+      - name: Install native deps (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y --no-install-recommends \
+            clang \
+            zlib1g-dev \
+            libssl-dev \
+            brotli
+
+      # Windows: Visual Studio with C++ workload is pre-installed on windows-latest.
+
+      # ── AOT build (best-effort) ────────────────────────────────────────────
+      - name: Publish — AOT (attempt)
+        id: aot
+        if: ${{ github.event.inputs.enable_aot != 'false' }}
+        continue-on-error: true
+        shell: bash
+        run: |
+          dotnet publish "${{ env.PROJECT_PATH }}" \
+            -c Release \
+            -r ${{ matrix.rid }} \
+            -p:PublishAot=true \
+            -p:PublishSingleFile=false \
+            -o "packages/ms-validator-bin/${{ matrix.rid }}"
+
+      # ── JIT single-file fallback ───────────────────────────────────────────
+      - name: Publish — JIT single-file (fallback)
+        if: ${{ steps.aot.outcome != 'success' }}
+        shell: bash
+        run: |
+          dotnet publish "${{ env.PROJECT_PATH }}" \
+            -c Release \
+            -r ${{ matrix.rid }} \
+            -p:PublishAot=false \
+            -p:PublishSingleFile=true \
+            -p:IncludeNativeLibrariesForSelfExtract=true \
+            -p:SelfContained=true \
+            -o "packages/ms-validator-bin/${{ matrix.rid }}"
+
+      # ── Smoke test (Unix) ──────────────────────────────────────────────────
+      - name: Smoke test (Unix)
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          BINARY="packages/ms-validator-bin/${{ matrix.rid }}/ooxml-msvalidator"
+          chmod +x "$BINARY"
+          # Empty ZIP → expect E_LOAD error response
+          RESULT=$(echo '{"id":"smoke","method":"validate","params":{"packageBytes":"UEsFBgAAAAAAAAAAAAAAAAAAAAAAAA==","fileFormatVersion":"Microsoft365"}}' \
+            | "$BINARY" 2>/dev/null || true)
+          echo "Smoke result: $RESULT"
+          echo "$RESULT" | grep -q '"ok":false' || (echo "Unexpected smoke result" && exit 1)
+
+      - name: Smoke test (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $binary = "packages\ms-validator-bin\${{ matrix.rid }}\ooxml-msvalidator.exe"
+          $payload = '{"id":"smoke","method":"validate","params":{"packageBytes":"UEsFBgAAAAAAAAAAAAAAAAAAAAAAAA==","fileFormatVersion":"Microsoft365"}}'
+          $result = $payload | & $binary 2>$null
+          Write-Host "Smoke result: $result"
+          if ($result -notmatch '"ok":false') {
+            Write-Error "Unexpected smoke result: $result"
+            exit 1
+          }
+
+      # ── macOS codesign (optional — requires APPLE_DEVELOPER_ID secret) ─────
+      - name: Codesign binary (macOS)
+        if: |
+          runner.os == 'macOS' &&
+          secrets.APPLE_DEVELOPER_ID != ''
+        env:
+          # Placeholder secret names — adjust to match your org's secret naming.
+          # APPLE_DEVELOPER_ID:    "Developer ID Application: Org Name (TEAMID)"
+          # APPLE_KEYCHAIN_P12:    base64-encoded .p12 certificate
+          # APPLE_KEYCHAIN_PASS:   .p12 password
+          APPLE_DEVELOPER_ID: ${{ secrets.APPLE_DEVELOPER_ID }}
+          APPLE_KEYCHAIN_P12: ${{ secrets.APPLE_KEYCHAIN_P12 }}
+          APPLE_KEYCHAIN_PASS: ${{ secrets.APPLE_KEYCHAIN_PASS }}
+        run: |
+          # Import certificate into a temporary keychain
+          KEYCHAIN="build-${{ github.run_id }}.keychain"
+          echo "$APPLE_KEYCHAIN_P12" | base64 --decode > /tmp/cert.p12
+          security create-keychain -p "" "$KEYCHAIN"
+          security import /tmp/cert.p12 -k "$KEYCHAIN" -P "$APPLE_KEYCHAIN_PASS" -T /usr/bin/codesign
+          security set-keychain-settings -lut 21600 "$KEYCHAIN"
+          security unlock-keychain -p "" "$KEYCHAIN"
+          security list-keychains -d user -s "$KEYCHAIN" $(security list-keychains -d user | tr -d '"')
+
+          bash scripts/codesign-msvalidator.sh "${{ matrix.rid }}" "$APPLE_DEVELOPER_ID"
+          # NOTE: notarization (xcrun notarytool) is a manual follow-up step.
+          # See packages/ms-validator-bin/README.md for the full notarization guide.
+
+      # ── Upload artifact ────────────────────────────────────────────────────
+      - name: Upload artifact (${{ matrix.rid }})
+        uses: actions/upload-artifact@v4
+        with:
+          name: ooxml-msvalidator-${{ matrix.rid }}
+          path: packages/ms-validator-bin/${{ matrix.rid }}/
+          retention-days: 30
+          if-no-files-found: error

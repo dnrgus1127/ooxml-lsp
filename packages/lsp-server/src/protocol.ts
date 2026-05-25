@@ -1,4 +1,5 @@
 import type { PackageKind } from "@ooxml-tools/ooxml-core";
+export type { FileFormatVersion } from "@ooxml-tools/ms-validator";
 
 // ─── Custom request method names ──────────────────────────────────────────────
 
@@ -7,6 +8,9 @@ export const OOXML_PACKAGE_LOADED = "ooxml/packageLoaded";
 
 /** Sent by the VS Code extension when a virtual part document is edited. */
 export const OOXML_PART_UPDATED = "ooxml/partUpdated";
+
+/** Sent by the VS Code extension to trigger an immediate MS deep validation. */
+export const OOXML_DEEP_VALIDATE = "ooxml/deepValidate";
 
 // ─── Parameter types ──────────────────────────────────────────────────────────
 
@@ -44,4 +48,13 @@ export interface PartUpdatedParams {
   path: string;
   /** New full text of the part. */
   text: string;
+}
+
+/**
+ * Parameters for the `ooxml/deepValidate` request.
+ * Triggers an immediate MS SDK validation, bypassing debounce.
+ */
+export interface DeepValidateParams {
+  /** Package to validate. */
+  packageId: string;
 }

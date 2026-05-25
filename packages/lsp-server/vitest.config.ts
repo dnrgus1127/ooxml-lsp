@@ -28,6 +28,10 @@ export default defineConfig({
         root,
         "packages/test-fixtures/src/index.ts",
       ),
+      "@ooxml-tools/ms-validator": path.resolve(
+        root,
+        "packages/ms-validator/src/index.ts",
+      ),
     },
   },
   test: {
@@ -52,6 +56,7 @@ export default defineConfig({
           "@ooxml-tools/docx-engine",
           "@ooxml-tools/pptx-engine",
           "@ooxml-tools/test-fixtures",
+          "@ooxml-tools/ms-validator",
         ],
       },
     },

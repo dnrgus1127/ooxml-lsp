@@ -31,3 +31,14 @@ pnpm-debug.log*
 # Temporary
 *.tmp
 *.temp
+
+# .NET build artifacts
+dotnet/**/bin/
+dotnet/**/obj/
+
+# ms-validator-bin prebuilt binaries (produced by CI, not committed to git)
+packages/ms-validator-bin/*/ooxml-msvalidator
+packages/ms-validator-bin/*/ooxml-msvalidator.exe
+packages/ms-validator-bin/*/*.pdb
+packages/ms-validator-bin/*/*.dbg
+packages/ms-validator-bin/*/*.dSYM/

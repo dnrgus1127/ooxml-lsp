@@ -57,6 +57,9 @@ export function createLanguageClient(
       { scheme: "ooxml-docx", language: "xml" },
       { scheme: "ooxml-pptx", language: "xml" },
     ],
+    synchronize: {
+      configurationSection: "ooxml",
+    },
   };
 
   return new Ctor(

@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!-- TODO: switch to net8.0 once .NET 8 SDK is provisioned on CI -->
+    <!-- Using net10.0 because the local dev system only has dotnet 10.0.107 installed. -->
+    <!-- net10.0 is a current release; net8.0 is the originally intended LTS target. -->
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>ooxml-msvalidator</AssemblyName>
+    <OutputType>Exe</OutputType>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+
+    <!-- Publish mode toggle (docs/14 R1).
+         Default: JIT single-file (~80 MB, runs anywhere).
+         Pass -p:EnableAot=true to produce the smaller (~32 MB) native AOT binary.
+         AOT requires brew openssl@3 + brotli on macOS; see ms-validator-bin/README.md. -->
+    <PublishAot Condition="'$(EnableAot)' == 'true'">true</PublishAot>
+    <PublishSingleFile Condition="'$(EnableAot)' != 'true'">true</PublishSingleFile>
+    <IncludeNativeLibrariesForSelfExtract Condition="'$(EnableAot)' != 'true'">true</IncludeNativeLibrariesForSelfExtract>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <SelfContained>true</SelfContained>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="DocumentFormat.OpenXml" Version="3.*" />
+  </ItemGroup>
+
+  <!-- Trimmer root to preserve DocumentFormat.OpenXml reflection paths -->
+  <ItemGroup>
+    <TrimmerRootAssembly Include="DocumentFormat.OpenXml" />
+  </ItemGroup>
+
+</Project>

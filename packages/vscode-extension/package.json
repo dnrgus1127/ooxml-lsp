@@ -61,8 +61,46 @@
       {
         "command": "ooxml.saveAsNewPackage",
         "title": "OOXML: Save Package As…"
+      },
+      {
+        "command": "ooxml.deepValidate",
+        "title": "OOXML: Deep Validate (Office-compatible)"
       }
-    ]
+    ],
+    "configuration": {
+      "title": "OOXML",
+      "properties": {
+        "ooxml.validation.fileFormatVersion": {
+          "type": "string",
+          "default": "Microsoft365",
+          "enum": [
+            "Office2007",
+            "Office2010",
+            "Office2013",
+            "Office2016",
+            "Office2019",
+            "Microsoft365"
+          ],
+          "description": "MS Open XML SDK 검증 시 사용할 Office 파일 포맷 버전"
+        },
+        "ooxml.validation.deepValidate": {
+          "type": "string",
+          "default": "on-change",
+          "enum": ["on-change", "on-save", "manual"],
+          "enumDescriptions": [
+            "편집할 때마다 자동으로 MS SDK 검증 실행 (debounce 적용)",
+            "저장 시에만 MS SDK 검증 실행",
+            "ooxml.deepValidate 명령으로만 수동 실행"
+          ],
+          "description": "MS Open XML SDK 심층 검증 실행 시점"
+        },
+        "ooxml.validation.enableMsValidator": {
+          "type": "boolean",
+          "default": true,
+          "description": "MS Open XML SDK 심층 검증 활성화 여부"
+        }
+      }
+    }
   },
   "scripts": {
     "build": "esbuild src/extension.ts --bundle --platform=node --format=cjs --external:vscode --external:@ooxml-tools/lsp-server --outfile=dist/extension.js",

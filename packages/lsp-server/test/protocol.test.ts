@@ -40,6 +40,7 @@ function buildProtocolMockConnection(): {
     onWillSaveTextDocument: noop,
     onWillSaveTextDocumentWaitUntil: noop,
     onDidSaveTextDocument: noop,
+    onDidChangeConfiguration: noop,
     onHover: noop,
     onDefinition: noop,
     onCompletion: noop,

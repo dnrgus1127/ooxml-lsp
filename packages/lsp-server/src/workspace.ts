@@ -2,6 +2,7 @@ import type { OoxmlPackage, OoxmlPart, PackageKind } from "@ooxml-tools/ooxml-co
 import { ContentTypeMap, RelationshipGraph, parseRelationships } from "@ooxml-tools/ooxml-core";
 import { dispatchAnalyze } from "@ooxml-tools/sdk";
 import type { DispatchResult } from "@ooxml-tools/sdk";
+import type { Diagnostic } from "@ooxml-tools/ooxml-core";
 
 // ─── Types ─────────────────────────────────────────────────────────────────────
 
@@ -21,12 +22,15 @@ export interface PackageEntry {
 /**
  * In-memory store of loaded OOXML packages and their analysis results.
  *
- * The workspace receives pre-parsed part descriptors from the VS Code extension
- * (via custom LSP requests) and creates minimal {@link OoxmlPackage} instances
- * that can be analyzed by {@link dispatchAnalyze}.
+ * Semantic diagnostics (layer 1) are stored in `PackageEntry.analysis` and
+ * updated synchronously on every loadPackage/updatePart call.
+ *
+ * MS SDK diagnostics (layer 2) are stored separately in `_msDiagnostics` and
+ * updated asynchronously via `setMsDiagnostics` when the sidecar responds.
  */
 export class OoxmlWorkspace {
   private readonly _packages = new Map<string, PackageEntry>();
+  private readonly _msDiagnostics = new Map<string, Diagnostic[]>();
 
   /**
    * Load (or reload) a package from part descriptors.
@@ -72,6 +76,16 @@ export class OoxmlWorkspace {
   /** Returns the package kind stored for `packageId`, or `undefined`. */
   getKind(packageId: string): PackageKind | undefined {
     return this._packages.get(packageId)?.pkg.kind;
+  }
+
+  /** Returns the current MS SDK diagnostics for `packageId`, or `[]`. */
+  getMsDiagnostics(packageId: string): Diagnostic[] {
+    return this._msDiagnostics.get(packageId) ?? [];
+  }
+
+  /** Stores MS SDK diagnostics for `packageId` (replaces previous set). */
+  setMsDiagnostics(packageId: string, diagnostics: Diagnostic[]): void {
+    this._msDiagnostics.set(packageId, diagnostics);
   }
 }
 
