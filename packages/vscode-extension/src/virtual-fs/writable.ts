@@ -5,7 +5,29 @@ import type { LspClientLike } from "../lsp/notify.js";
 // ─── Types ────────────────────────────────────────────────────────────────────
 
 const OOXML_SCHEMES = ["ooxml-xlsx", "ooxml-docx", "ooxml-pptx"] as const;
-const FULL_PATTERN = /^ooxml-(?:xlsx|docx|pptx):\/\/([^/]+)\/(.+)$/;
+// Format A (new): ooxml-{kind}:/{base64url(packageId)}/{partPath}
+// Format B (legacy): ooxml-{kind}://{packageId}/{partPath}
+const FORMAT_A = /^ooxml-(?:xlsx|docx|pptx):\/([^/]+)\/(.+)$/;
+const FORMAT_B = /^ooxml-(?:xlsx|docx|pptx):\/\/([^/]+)\/(.+)$/;
+
+function parseOoxmlUriString(
+  uriStr: string,
+): { packageId: string; partPath: string } | undefined {
+  const b = FORMAT_B.exec(uriStr);
+  if (b !== null) {
+    return { packageId: b[1]!, partPath: b[2]! };
+  }
+  const a = FORMAT_A.exec(uriStr);
+  if (a !== null) {
+    try {
+      const packageId = Buffer.from(a[1]!, "base64url").toString();
+      return { packageId, partPath: a[2]! };
+    } catch {
+      return undefined;
+    }
+  }
+  return undefined;
+}
 
 export interface TextDocumentChangeEventLike {
   document: {
@@ -38,13 +60,12 @@ export class OoxmlWritableContentProvider {
    */
   handleTextDocumentChange(event: TextDocumentChangeEventLike): void {
     const uriStr = event.document.uri.toString();
-    if (!OOXML_SCHEMES.some((s) => uriStr.startsWith(s + "://"))) return;
+    if (!OOXML_SCHEMES.some((s) => uriStr.startsWith(s + ":"))) return;
 
-    const m = FULL_PATTERN.exec(uriStr);
-    if (m === null) return;
+    const parsed = parseOoxmlUriString(uriStr);
+    if (parsed === undefined) return;
 
-    const packageId = m[1]!;
-    const partPath = m[2]!;
+    const { packageId, partPath } = parsed;
     const text = event.document.getText();
 
     // 1. Update state.

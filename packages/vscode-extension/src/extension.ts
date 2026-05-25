@@ -4,14 +4,15 @@
 import * as vscode from "vscode";
 import { LanguageClient } from "vscode-languageclient/node.js";
 import { OoxmlExtensionState } from "./state.js";
-import { OoxmlContentProvider } from "./virtual-fs/provider.js";
+import { OoxmlFileSystemProvider } from "./virtual-fs/filesystem.js";
 import { OoxmlWritableContentProvider } from "./virtual-fs/writable.js";
 import { createLanguageClient } from "./client/index.js";
 import { registerCommands } from "./commands/index.js";
 import { registerSavePackage } from "./commands/save.js";
 import { registerSaveAs } from "./commands/save-as.js";
 import { OoxmlCustomEditorProvider } from "./custom-editor/provider.js";
-import { OoxmlPackageTreeProvider } from "./package-explorer/tree.js";
+import { OoxmlPackageTreeProvider, type TreeNode } from "./package-explorer/tree.js";
+import { virtualUriFor } from "@ooxml-tools/lsp-server";
 
 // ─── Module-level state ───────────────────────────────────────────────────────
 
@@ -26,15 +27,15 @@ export function activate(context: vscode.ExtensionContext): void {
   client = createLanguageClient(LanguageClient) as LanguageClient;
   void client.start();
 
-  // ── Virtual document providers ─────────────────────────────────────────────
-  const contentProvider = new OoxmlContentProvider(state);
+  // ── Virtual file system providers (read/write) ─────────────────────────────
+  const fsProvider = new OoxmlFileSystemProvider(state);
 
   for (const scheme of ["ooxml-xlsx", "ooxml-docx", "ooxml-pptx"] as const) {
     context.subscriptions.push(
-      vscode.workspace.registerTextDocumentContentProvider(
-        scheme,
-        contentProvider,
-      ),
+      vscode.workspace.registerFileSystemProvider(scheme, fsProvider, {
+        isCaseSensitive: true,
+        isReadonly: false,
+      }),
     );
   }
 
@@ -65,8 +66,11 @@ export function activate(context: vscode.ExtensionContext): void {
       vscode.window.registerCustomEditorProvider(
         viewType,
         {
-          openCustomDocument: (uri, _openContext, _token) =>
-            customEditorProvider.openCustomDocument(uri),
+          openCustomDocument: async (uri, _openContext, _token) => {
+            const doc = await customEditorProvider.openCustomDocument(uri);
+            treeChangeEmitter.fire();
+            return doc;
+          },
           resolveCustomEditor: (document, webviewPanel, _token) => {
             customEditorProvider.resolveCustomEditor(document, webviewPanel);
           },
@@ -78,16 +82,33 @@ export function activate(context: vscode.ExtensionContext): void {
 
   // ── Package Explorer TreeView ──────────────────────────────────────────────
   const treeProvider = new OoxmlPackageTreeProvider(state);
+  const treeChangeEmitter = new vscode.EventEmitter<TreeNode | undefined | null | void>();
+  context.subscriptions.push(treeChangeEmitter);
 
   context.subscriptions.push(
     vscode.window.createTreeView("ooxml.packageExplorer", {
       treeDataProvider: {
+        onDidChangeTreeData: treeChangeEmitter.event,
         getTreeItem: (el) => {
           const item = treeProvider.getTreeItem(el);
-          return new vscode.TreeItem(
+          const treeItem = new vscode.TreeItem(
             item.label,
             item.collapsibleState as vscode.TreeItemCollapsibleState,
           );
+          if (el.type === "part") {
+            const encodedId = Buffer.from(el.packageId).toString("base64url");
+            const uri = vscode.Uri.from({
+              scheme: `ooxml-${el.kind}`,
+              path: `/${encodedId}/${el.partPath}`,
+            });
+            treeItem.resourceUri = uri;
+            treeItem.command = {
+              command: "vscode.open",
+              title: "Open Part",
+              arguments: [uri],
+            };
+          }
+          return treeItem;
         },
         getChildren: (el) => treeProvider.getChildren(el),
       },

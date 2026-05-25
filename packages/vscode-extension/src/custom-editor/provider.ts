@@ -158,5 +158,6 @@ async function _defaultReadFile(uri: VscodeUri): Promise<Uint8Array> {
 }
 
 async function _defaultLoadPackage(data: Uint8Array): Promise<OoxmlPackage> {
-  return sdkLoadPackage(data);
+  const { pkg } = await sdkLoadPackage(data);
+  return pkg;
 }

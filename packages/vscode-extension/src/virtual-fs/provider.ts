@@ -37,15 +37,41 @@ export class OoxmlContentProvider {
    * @param uri - A vscode.Uri whose `.toString()` matches the OOXML pattern.
    * @returns The part text, or an empty string when not found.
    */
-  provideTextDocumentContent(uri: { toString(): string }): string {
-    const uriStr = uri.toString();
-    const parsed = parsePackageIdAndPath(uriStr);
-    if (parsed === undefined) return "";
+  provideTextDocumentContent(uri: {
+    toString(): string;
+    authority?: string;
+    path?: string;
+  }): string {
+    const candidates: Array<{ packageId: string; partPath: string }> = [];
 
-    const { packageId, partPath } = parsed;
-    const pkg = this._state.get(packageId);
-    if (pkg === undefined) return "";
+    // Format A (new): ooxml-{kind}:/{base64url-packageId}/{partPath}
+    if (typeof uri.path === "string" && uri.path.length > 1) {
+      const stripped = uri.path.replace(/^\//, "");
+      const slash = stripped.indexOf("/");
+      if (slash > 0) {
+        const encodedId = stripped.slice(0, slash);
+        const partPath = stripped.slice(slash + 1);
+        try {
+          const packageId = Buffer.from(encodedId, "base64url").toString();
+          candidates.push({ packageId, partPath });
+        } catch {
+          /* not base64url */
+        }
+      }
+    }
 
-    return pkg.parts.get(partPath) ?? "";
+    // Format B (legacy): ooxml-{kind}://{packageId}/{partPath}
+    const parsed = parsePackageIdAndPath(uri.toString());
+    if (parsed !== undefined) {
+      candidates.push(parsed);
+    }
+
+    for (const { packageId, partPath } of candidates) {
+      const pkg = this._state.get(packageId);
+      if (pkg !== undefined) {
+        return pkg.parts.get(partPath) ?? "";
+      }
+    }
+    return "";
   }
 }
