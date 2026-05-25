@@ -1,8 +1,55 @@
 import type { Connection } from "vscode-languageserver/node.js";
 import type { Diagnostic as LspDiagnostic } from "vscode-languageserver/node.js";
+import type { Diagnostic as SdkDiagnostic } from "@ooxml-tools/sdk";
 import type { OoxmlWorkspace } from "../workspace.js";
 import { virtualUriFor } from "../dispatcher.js";
 import { toLspDiagnostic } from "./convert.js";
+import { locateXPath } from "./xpath-locate.js";
+
+const TEXT_DECODER = new TextDecoder();
+
+function partText(workspace: OoxmlWorkspace, packageId: string, partPath: string): string | undefined {
+  const entry = workspace.getEntry(packageId);
+  if (entry === undefined) return undefined;
+  const part = entry.pkg.parts.get(partPath);
+  if (part === undefined) return undefined;
+  try {
+    return TEXT_DECODER.decode(part.data);
+  } catch {
+    return undefined;
+  }
+}
+
+function rangeIsAbsent(diag: SdkDiagnostic): boolean {
+  if (diag.range === undefined) return true;
+  return (
+    diag.range.start.line === 0 &&
+    diag.range.start.character === 0 &&
+    diag.range.end.line === 0 &&
+    diag.range.end.character === 0
+  );
+}
+
+/**
+ * Returns an LSP-shaped diagnostic, populating `range` from the SDK
+ * diagnostic's `xpath` when no explicit range is available.
+ */
+function toLspWithLocation(
+  diag: SdkDiagnostic,
+  text: string | undefined,
+): LspDiagnostic {
+  if (
+    diag.xpath !== undefined &&
+    text !== undefined &&
+    rangeIsAbsent(diag)
+  ) {
+    const range = locateXPath(text, diag.xpath);
+    if (range !== undefined) {
+      return toLspDiagnostic({ ...diag, range });
+    }
+  }
+  return toLspDiagnostic(diag);
+}
 
 // ─── publishAllPartDiagnostics ────────────────────────────────────────────────
 
@@ -38,7 +85,8 @@ export function publishAllPartDiagnostics(
     const partPath = diag.partPath;
     if (partPath === undefined || partPath === "") continue;
 
-    const lspDiag = toLspDiagnostic(diag);
+    const text = partText(workspace, packageId, partPath);
+    const lspDiag = toLspWithLocation(diag, text);
     const existing = byPart.get(partPath);
     if (existing !== undefined) {
       existing.push(lspDiag);
@@ -53,7 +101,8 @@ export function publishAllPartDiagnostics(
     const partPath = diag.partPath;
     if (partPath === undefined || partPath === "") continue;
 
-    const lspDiag = toLspDiagnostic(diag);
+    const text = partText(workspace, packageId, partPath);
+    const lspDiag = toLspWithLocation(diag, text);
     const existing = byPart.get(partPath);
     if (existing !== undefined) {
       const isDuplicate = existing.some(

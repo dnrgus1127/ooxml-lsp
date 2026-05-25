@@ -35,6 +35,7 @@ export interface CreateDiagnosticInput {
   source?: string;
   partPath?: string;
   range?: DiagnosticRange;
+  xpath?: string;
 }
 
 /**
@@ -49,6 +50,7 @@ export function createDiagnostic(input: CreateDiagnosticInput): Diagnostic {
     source: input.source ?? "ooxml-core",
     ...(input.partPath !== undefined && { partPath: input.partPath }),
     ...(input.range !== undefined && { range: input.range }),
+    ...(input.xpath !== undefined && { xpath: input.xpath }),
   };
 }
 

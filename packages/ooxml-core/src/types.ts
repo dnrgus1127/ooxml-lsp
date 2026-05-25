@@ -78,4 +78,10 @@ export interface Diagnostic {
   partPath?: string;
   /** Character range within the part XML, if available */
   range?: DiagnosticRange;
+  /**
+   * XPath into the part XML, when only an element location (not a precise
+   * line/column) is known. Consumers can map this to a range by searching
+   * the part text. Format: `/ns:element[1]/ns:child[2]`.
+   */
+  xpath?: string;
 }
