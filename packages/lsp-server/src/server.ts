@@ -22,6 +22,7 @@ import { publishAllPartDiagnostics } from "./diagnostics/publish.js";
 import { createHoverProvider } from "./providers/hover.js";
 import { createDefinitionProvider } from "./providers/definition.js";
 import { createCompletionProvider } from "./providers/completion.js";
+import { createFormattingProvider } from "./providers/formatting.js";
 import type { MsValidator } from "@ooxml-tools/ms-validator";
 import { createMsValidator } from "@ooxml-tools/ms-validator";
 
@@ -77,6 +78,7 @@ export function createServer(
         completionProvider: {
           triggerCharacters: ["<", '"', "'", ":"],
         },
+        documentFormattingProvider: true,
       },
     };
   });
@@ -171,6 +173,9 @@ export function createServer(
 
   // ── Completion ─────────────────────────────────────────────────────────────
   conn.onCompletion(createCompletionProvider(workspace));
+
+  // ── Document Formatting ────────────────────────────────────────────────────
+  conn.onDocumentFormatting(createFormattingProvider(documents));
 
   // ── Settings change ────────────────────────────────────────────────────────
   conn.onDidChangeConfiguration((change) => {
