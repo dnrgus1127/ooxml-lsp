@@ -1,7 +1,6 @@
 {
   "name": "@ooxml-tools/ms-validator-bin",
   "version": "0.1.0",
-  "private": true,
   "description": "Prebuilt .NET sidecar binaries for ms-validator (per RID)",
   "files": [
     "osx-arm64/",

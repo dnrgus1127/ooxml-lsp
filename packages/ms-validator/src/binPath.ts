@@ -1,6 +1,7 @@
 import path from "node:path";
 import fs from "node:fs";
 import { fileURLToPath } from "node:url";
+import { createRequire } from "node:module";
 
 export class MsValidatorUnavailableError extends Error {
   constructor(message: string) {
@@ -32,12 +33,25 @@ export function resolveBinPath(
 
   const exe = platform === "win32" ? "ooxml-msvalidator.exe" : "ooxml-msvalidator";
   const thisDir = path.dirname(fileURLToPath(import.meta.url));
-  // Resolves to packages/ms-validator-bin/<rid>/ from packages/ms-validator/dist/
-  const binPath = path.resolve(thisDir, "../../ms-validator-bin", rid, exe);
+  const require = createRequire(import.meta.url);
+  const baseDirs = [
+    path.resolve(thisDir, "../../ms-validator-bin"),
+    path.resolve(thisDir, "../vendor/ms-validator"),
+  ];
 
-  if (!fs.existsSync(binPath)) {
+  try {
+    baseDirs.push(path.dirname(require.resolve("@ooxml-tools/ms-validator-bin/package.json")));
+  } catch {
+    // 패키지가 선택적으로 제공되지 않는 환경에서는 아래 존재 여부 검사에서 처리한다.
+  }
+
+  const binPath = baseDirs
+    .map((baseDir) => path.resolve(baseDir, rid, exe))
+    .find((candidate) => fs.existsSync(candidate));
+
+  if (binPath === undefined) {
     throw new MsValidatorUnavailableError(
-      `ms-validator binary not found: ${binPath}`,
+      `ms-validator binary not found for ${rid}/${exe}`,
     );
   }
 

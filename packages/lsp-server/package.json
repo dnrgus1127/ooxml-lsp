@@ -1,7 +1,15 @@
 {
   "name": "@ooxml-tools/lsp-server",
   "version": "0.0.0",
+  "description": "OOXML language server with MS Open XML SDK deep validation",
   "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist/",
+    "vendor/",
+    "README.md"
+  ],
   "exports": {
     ".": {
       "import": "./dist/index.js",
@@ -13,12 +21,13 @@
     "ooxml-lsp": "./dist/bin.js"
   },
   "scripts": {
-    "build": "tsc --project tsconfig.json",
+    "build": "tsc --project tsconfig.json && esbuild src/bin.ts --bundle --platform=node --format=esm --external:vscode-languageserver --external:vscode-languageserver/* --external:vscode-languageserver-textdocument --outfile=dist/bin.js",
     "typecheck": "tsc --project tsconfig.json --noEmit",
     "test": "vitest run"
   },
   "dependencies": {
     "@ooxml-tools/ms-validator": "workspace:*",
+    "@ooxml-tools/ms-validator-bin": "workspace:*",
     "@ooxml-tools/ooxml-core": "workspace:*",
     "@ooxml-tools/sdk": "workspace:*",
     "vscode-languageserver": "^9.0.1",
@@ -26,6 +35,8 @@
   },
   "devDependencies": {
     "@ooxml-tools/test-fixtures": "workspace:*",
+    "@types/node": "^22",
+    "esbuild": "^0.21.0",
     "fflate": "^0.8.0",
     "vitest": "^2.0.0"
   }

@@ -54,6 +54,9 @@ importers:
       '@ooxml-tools/ms-validator':
         specifier: workspace:*
         version: link:../ms-validator
+      '@ooxml-tools/ms-validator-bin':
+        specifier: workspace:*
+        version: link:../ms-validator-bin
       '@ooxml-tools/ooxml-core':
         specifier: workspace:*
         version: link:../ooxml-core
@@ -70,6 +73,12 @@ importers:
       '@ooxml-tools/test-fixtures':
         specifier: workspace:*
         version: link:../test-fixtures
+      '@types/node':
+        specifier: ^22
+        version: 22.19.19
+      esbuild:
+        specifier: ^0.21.0
+        version: 0.21.5
       fflate:
         specifier: ^0.8.0
         version: 0.8.3
@@ -79,6 +88,9 @@ importers:
 
   packages/ms-validator:
     dependencies:
+      '@ooxml-tools/ms-validator-bin':
+        specifier: workspace:*
+        version: link:../ms-validator-bin
       '@ooxml-tools/ooxml-core':
         specifier: workspace:*
         version: link:../ooxml-core

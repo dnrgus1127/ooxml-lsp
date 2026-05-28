@@ -50,6 +50,28 @@ cd packages/ms-validator-bin
 pnpm build:osx-arm64   # 또는 osx-x64 / linux-x64 / win-x64
 ```
 
+## 외부 Electron 앱에서 LSP 사용
+
+외부 앱이 LSP 기능을 사용하려면 `sdk`를 직접 import하기보다 `@ooxml-tools/lsp-server`를 child process로 실행한다. `lsp-server`는 내부 semantic engine과 MS Open XML SDK 기반 `ms-validator`를 연결하고, 결과를 LSP diagnostics로 발행한다.
+
+```ts
+import { spawn } from "node:child_process";
+import { createRequire } from "node:module";
+
+const require = createRequire(import.meta.url);
+const server = spawn(process.execPath, [
+  require.resolve("@ooxml-tools/lsp-server/dist/bin.js"),
+]);
+```
+
+기본 배포 단위는 `@ooxml-tools/lsp-server`이며, ms-validator 바이너리는 `@ooxml-tools/ms-validator-bin` 의존성 또는 `vendor/ms-validator` 경로에서 자동 탐색한다. 특수 환경에서는 직접 경로를 지정할 수 있다.
+
+```bash
+ooxml-lsp --ms-validator-bin "C:\tools\ooxml-msvalidator.exe"
+```
+
+자세한 패키징 및 custom request 흐름은 [15 · 외부 앱용 LSP 배포 전략](./docs/15-external-lsp-distribution.md)을 참고한다.
+
 ## 패키지 구조
 
 ```
@@ -81,6 +103,7 @@ dotnet/
 - [08 · 개발 로드맵](./docs/08-development-roadmap.md)
 - [09 · 패키지 구조](./docs/09-package-structure.md)
 - [14 · MS SDK Validator 브리지](./docs/14-ms-sdk-validator-bridge.md)
+- [15 · 외부 앱용 LSP 배포 전략](./docs/15-external-lsp-distribution.md)
 
 ## 상태
 

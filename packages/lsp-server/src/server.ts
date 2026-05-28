@@ -25,6 +25,7 @@ import { createCompletionProvider } from "./providers/completion.js";
 import { createFormattingProvider } from "./providers/formatting.js";
 import type { MsValidator } from "@ooxml-tools/ms-validator";
 import { createMsValidator } from "@ooxml-tools/ms-validator";
+import type { MsValidatorOptions } from "@ooxml-tools/ms-validator";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -35,6 +36,7 @@ export interface ServerOptions {
   fileFormatVersion?: FileFormatVersion;
   deepValidate?: DeepValidateMode;
   enableMsValidator?: boolean;
+  msValidatorBinPath?: string;
 }
 
 // ─── createServer ─────────────────────────────────────────────────────────────
@@ -87,7 +89,7 @@ export function createServer(
   conn.onInitialized(async () => {
     if (msValidator !== undefined || !enableMsValidator) return;
     try {
-      msValidator = await createMsValidator({
+      const validatorOptions: MsValidatorOptions = {
         version: fileFormatVersion,
         onSlow: (durationMs) => {
           conn.console.warn(`ms-validator slow response: ${durationMs}ms`);
@@ -97,7 +99,11 @@ export function createServer(
           enableMsValidator = false;
           msValidator = undefined;
         },
-      });
+      };
+      if (options.msValidatorBinPath !== undefined) {
+        validatorOptions.binPath = options.msValidatorBinPath;
+      }
+      msValidator = await createMsValidator(validatorOptions);
     } catch (err) {
       conn.console.warn(`ms-validator unavailable: ${String(err)}`);
     }
