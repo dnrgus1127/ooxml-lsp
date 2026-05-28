@@ -62,7 +62,10 @@ export class MsValidator {
     if (cached !== undefined) return cached;
 
     const zipBytes = packPackage(pkg);
-    const packageBytes = btoa(String.fromCharCode(...zipBytes));
+    // Avoid `String.fromCharCode(...zipBytes)` — spreading a multi-MB
+    // Uint8Array as function arguments overflows the JS call stack on
+    // large packages (e.g. a PPTX with many embedded xlsx).
+    const packageBytes = Buffer.from(zipBytes).toString("base64");
 
     const start = Date.now();
     const res = await this.proc.request<MsResponse>(
@@ -126,7 +129,7 @@ export async function createMsValidator(
       contentTypes: { defaults: {}, overrides: {} },
       relationships: { getRelationships: () => [] } as unknown as OoxmlPackage["relationships"],
     };
-    const emptyBytes = btoa(String.fromCharCode(...packPackage(emptyPkg)));
+    const emptyBytes = Buffer.from(packPackage(emptyPkg)).toString("base64");
     warmupPromise = proc
       .request<MsResponse>("validate", { packageBytes: emptyBytes, fileFormatVersion: version }, timeoutMs)
       .then(() => undefined)

@@ -48,6 +48,7 @@ function buildMockConnection(): {
     onDefinition: noop,
     onCompletion: noop,
     onCompletionResolve: noop,
+    onDocumentFormatting: noop,
     sendDiagnostics(params: { uri: string; diagnostics: unknown[] }) {
       sentDiagnostics.push({ uri: params.uri, diagnostics: params.diagnostics });
     },
@@ -250,6 +251,84 @@ describe("ms-validator integration", () => {
 
     // A second wave of sendDiagnostics should arrive from ms diagnostics
     expect(sentDiagnostics.length).toBeGreaterThan(countBefore);
+  });
+
+  it("publishes a diagnostic when ms-validator reports a missing package part", async () => {
+    const stub = {
+      validatePackage: vi.fn().mockRejectedValue(
+        new Error(
+          "ms-validator error:  Part: /docProps/thumbnail.jpeg doesn't exist in the package.\r\n\r\nOriginal Message:Specified part does not exist in the package.",
+        ),
+      ),
+      dispose: vi.fn(),
+    } as unknown as MsValidator;
+    const { connection, triggerRequest, sentDiagnostics } = buildMockConnection();
+
+    createServer(connection, { msValidator: stub, deepValidate: "on-change" });
+
+    triggerRequest(OOXML_PACKAGE_LOADED, {
+      packageId: "pkg-1",
+      kind: "pptx",
+      parts: [
+        {
+          path: "_rels/.rels",
+          contentType: "application/vnd.openxmlformats-package.relationships+xml",
+          text: `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+            <Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/thumbnail" Target="docProps/thumbnail.jpeg"/>
+          </Relationships>`,
+        },
+        {
+          path: "ppt/presentation.xml",
+          contentType: "application/vnd.openxmlformats-officedocument.presentationml.presentation.main+xml",
+          text: "<p:presentation xmlns:p='http://schemas.openxmlformats.org/presentationml/2006/main'/>",
+        },
+      ],
+    });
+
+    await vi.advanceTimersByTimeAsync(250);
+    await Promise.resolve();
+
+    const relsDiagnostics = sentDiagnostics.find(
+      (entry) => entry.uri.includes("_rels/.rels") && entry.diagnostics.length > 0,
+    );
+    expect(relsDiagnostics).toBeDefined();
+    expect(relsDiagnostics?.diagnostics).toContainEqual(
+      expect.objectContaining({
+        code: "MSVAL_MISSING_PART",
+        source: "ms-validator",
+        message: expect.stringContaining("/docProps/thumbnail.jpeg"),
+      }),
+    );
+  });
+
+  it("publishes XML schema diagnostics independently of ms-validator", () => {
+    const { connection, triggerRequest, sentDiagnostics } = buildMockConnection();
+
+    createServer(connection, { enableMsValidator: false });
+
+    triggerRequest(OOXML_PACKAGE_LOADED, {
+      packageId: "schema-pptx",
+      kind: "pptx",
+      parts: [
+        {
+          path: "ppt/charts/chart1.xml",
+          contentType: "application/vnd.openxmlformats-officedocument.drawingml.chart+xml",
+          text: `<c:chartSpace xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart" badattr="x">
+            <c:date1904 val="1"/>
+          </c:chartSpace>`,
+        },
+      ],
+    });
+
+    const chartDiagnostics = sentDiagnostics.find(
+      (entry) => entry.uri.includes("ppt/charts/chart1.xml") && entry.diagnostics.length > 0,
+    );
+    expect(chartDiagnostics).toBeDefined();
+    expect(chartDiagnostics?.diagnostics).toContainEqual(
+      expect.objectContaining({
+        source: "ooxml-schema",
+      }),
+    );
   });
 
   it("does not call msValidator when enableMsValidator=false", async () => {

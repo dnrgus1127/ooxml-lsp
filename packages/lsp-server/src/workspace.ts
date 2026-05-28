@@ -31,6 +31,7 @@ export interface PackageEntry {
 export class OoxmlWorkspace {
   private readonly _packages = new Map<string, PackageEntry>();
   private readonly _msDiagnostics = new Map<string, Diagnostic[]>();
+  private readonly _schemaDiagnostics = new Map<string, Diagnostic[]>();
 
   /**
    * Load (or reload) a package from part descriptors.
@@ -44,6 +45,7 @@ export class OoxmlWorkspace {
     const pkg = buildPackage(kind, parts);
     const analysis = dispatchAnalyze(pkg);
     this._packages.set(packageId, { pkg, analysis });
+    this._schemaDiagnostics.delete(packageId);
   }
 
   /**
@@ -86,6 +88,16 @@ export class OoxmlWorkspace {
   /** Stores MS SDK diagnostics for `packageId` (replaces previous set). */
   setMsDiagnostics(packageId: string, diagnostics: Diagnostic[]): void {
     this._msDiagnostics.set(packageId, diagnostics);
+  }
+
+  /** Returns the current XML schema diagnostics for `packageId`, or `[]`. */
+  getSchemaDiagnostics(packageId: string): Diagnostic[] {
+    return this._schemaDiagnostics.get(packageId) ?? [];
+  }
+
+  /** Stores XML schema diagnostics for `packageId` (replaces previous set). */
+  setSchemaDiagnostics(packageId: string, diagnostics: Diagnostic[]): void {
+    this._schemaDiagnostics.set(packageId, diagnostics);
   }
 }
 

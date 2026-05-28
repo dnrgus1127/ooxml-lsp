@@ -26,6 +26,8 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@ooxml/core": "workspace:*",
+    "@ooxml/parser": "workspace:*",
     "@ooxml-tools/ms-validator": "workspace:*",
     "@ooxml-tools/ms-validator-bin": "workspace:*",
     "@ooxml-tools/ooxml-core": "workspace:*",
