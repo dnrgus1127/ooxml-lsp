@@ -341,3 +341,24 @@ GitHub Actions matrix로 자동화. `npm pack` 시 RID별 분리 패키지(`@oox
 - 개발 흐름: 우리 의미 진단(빠르지만 부분)과 MS 진단(정확하지만 무거움)이 자연스럽게
   계층화 → 향후 룰 확장은 우리 엔진 또는 SDK 어느 쪽이든 단계적 가능
 ```
+
+## 외부 배포 상태
+
+`@ooxml-tools/lsp-server`는 외부 Electron 앱에서 child process로 실행하는 대표 패키지로 제공한다. MS 검증이 핵심 기능이므로 `lsp-server`와 `ms-validator`는 모두 `@ooxml-tools/ms-validator-bin`을 런타임 의존성으로 가진다.
+
+바이너리 자동 탐색이 실패하는 환경에서는 다음 옵션을 사용한다.
+
+```bash
+ooxml-lsp --ms-validator-bin "C:\tools\ooxml-msvalidator.exe"
+```
+
+환경변수도 지원한다.
+
+```text
+OOXML_MS_VALIDATOR_BIN
+OOXML_MS_VALIDATOR_VERSION
+OOXML_DEEP_VALIDATE
+OOXML_ENABLE_MS_VALIDATOR=false
+```
+
+외부 앱 패키징과 custom request 흐름은 `docs/15-external-lsp-distribution.md`를 기준 문서로 둔다.

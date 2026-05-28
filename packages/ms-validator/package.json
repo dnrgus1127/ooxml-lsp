@@ -1,8 +1,14 @@
 {
   "name": "@ooxml-tools/ms-validator",
   "version": "0.0.0",
-  "private": true,
+  "description": "Node wrapper for the MS Open XML SDK validator sidecar",
   "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist/",
+    "README.md"
+  ],
   "exports": {
     ".": {
       "import": "./dist/index.js",
@@ -15,6 +21,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@ooxml-tools/ms-validator-bin": "workspace:*",
     "@ooxml-tools/ooxml-core": "workspace:*",
     "fflate": "^0.8.0"
   },

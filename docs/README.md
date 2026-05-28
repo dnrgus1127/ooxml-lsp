@@ -31,3 +31,5 @@ OOXML/XLSX 분석 기능을 독립된 라이브러리/SDK로 구현하고, 그 S
 | `09-package-structure.md` | 모노레포 패키지 구조 |
 | `10-llm-integration.md` | LLM 연동 확장 구조 |
 | `11-risk-and-decisions.md` | 리스크와 설계 결정 |
+| `14-ms-sdk-validator-bridge.md` | MS Open XML SDK validator 브리지 |
+| `15-external-lsp-distribution.md` | 외부 Electron 앱용 LSP 배포 전략 |

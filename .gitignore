@@ -32,6 +32,9 @@ pnpm-debug.log*
 *.tmp
 *.temp
 
+# Agent tool worktree isolation artifacts
+.worktrees/
+
 # .NET build artifacts
 dotnet/**/bin/
 dotnet/**/obj/
