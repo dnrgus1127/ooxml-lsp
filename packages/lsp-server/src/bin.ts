@@ -48,6 +48,19 @@ function isDeepValidateMode(value: string): value is DeepValidateMode {
   return DEEP_VALIDATE_MODES.includes(value as DeepValidateMode);
 }
 
+const LSP_TRANSPORT_FLAG_PATTERNS: readonly RegExp[] = [
+  /^--stdio$/,
+  /^--node-ipc$/,
+  /^--socket(=\d+)?$/,
+  /^--pipe(=.*)?$/,
+  /^--clientProcessId(=.+)?$/,
+];
+
+function isLspTransportFlag(arg: string | undefined): boolean {
+  if (arg === undefined) return false;
+  return LSP_TRANSPORT_FLAG_PATTERNS.some((pattern) => pattern.test(arg));
+}
+
 export function parseCliOptions(
   argv = process.argv.slice(2),
   env: NodeJS.ProcessEnv = process.env,
@@ -105,6 +118,12 @@ export function parseCliOptions(
       }
       options.deepValidate = result.value;
       i = result.nextIndex;
+      continue;
+    }
+    if (isLspTransportFlag(arg)) {
+      // vscode-languageserver가 process.argv에서 직접 읽는 transport 플래그
+      // (`--stdio`, `--node-ipc`, `--socket={n}`, `--pipe=...`, `--clientProcessId=...`)
+      // 는 ooxml-lsp CLI에서 소비하지 않고 그대로 통과시킨다.
       continue;
     }
 
