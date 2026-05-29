@@ -4,6 +4,12 @@
 
 외부 Electron 앱이 `@ooxml-tools/sdk`를 직접 조합하지 않고 `@ooxml-tools/lsp-server`를 child process로 실행해서 LSP 기능을 사용하도록 제공한다. MS Open XML SDK 기반 심층 검증이 핵심 기능이므로, 기본 배포 단위는 LSP 서버와 ms-validator 사이드카 바이너리가 함께 동작하는 형태로 둔다.
 
+## 연결 흐름
+
+![외부 앱 LSP 연결 흐름도](./assets/lsp-external-connection-flow.svg)
+
+외부 앱은 `@ooxml-tools/lsp-server`를 stdio 기반 child process로 실행하고, OOXML 패키지의 part 목록을 `ooxml/packageLoaded` custom request로 전달한다. 사용자가 가상 XML 문서를 편집하면 `ooxml/partUpdated`로 변경된 part 본문을 다시 보내고, 서버는 semantic diagnostics를 즉시 갱신한 뒤 설정된 검증 모드에 따라 MS SDK 심층 검증을 예약한다.
+
 ## 제공 단위
 
 ```text

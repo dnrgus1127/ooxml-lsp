@@ -103,7 +103,7 @@ dotnet/
 - [08 · 개발 로드맵](./docs/08-development-roadmap.md)
 - [09 · 패키지 구조](./docs/09-package-structure.md)
 - [14 · MS SDK Validator 브리지](./docs/14-ms-sdk-validator-bridge.md)
-- [15 · 외부 앱용 LSP 배포 전략](./docs/15-external-lsp-distribution.md)
+- [15 · 외부 앱용 LSP 배포 전략 및 연결 흐름도](./docs/15-external-lsp-distribution.md)
 
 ## 상태
 
