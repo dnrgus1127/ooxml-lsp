@@ -95,6 +95,30 @@ export function publishAllPartDiagnostics(
     }
   }
 
+  // ── Merge XML schema diagnostics ──────────────────────────────────────────
+  const schemaDiags = workspace.getSchemaDiagnostics(packageId);
+  for (const diag of schemaDiags) {
+    const partPath = diag.partPath;
+    if (partPath === undefined || partPath === "") continue;
+
+    const text = partText(workspace, packageId, partPath);
+    const lspDiag = toLspWithLocation(diag, text);
+    const existing = byPart.get(partPath);
+    if (existing !== undefined) {
+      const isDuplicate = existing.some(
+        (d) =>
+          d.code === lspDiag.code &&
+          d.range.start.line === lspDiag.range.start.line &&
+          d.range.start.character === lspDiag.range.start.character,
+      );
+      if (!isDuplicate) {
+        existing.push(lspDiag);
+      }
+    } else {
+      byPart.set(partPath, [lspDiag]);
+    }
+  }
+
   // ── Merge MS SDK diagnostics, deduplicating against semantic ones ──────────
   const msDiags = workspace.getMsDiagnostics(packageId);
   for (const diag of msDiags) {

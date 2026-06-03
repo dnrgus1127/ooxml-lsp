@@ -21,11 +21,13 @@
     "ooxml-lsp": "./dist/bin.js"
   },
   "scripts": {
-    "build": "tsc --project tsconfig.json && esbuild src/bin.ts --bundle --platform=node --format=esm --external:vscode-languageserver --external:vscode-languageserver/* --external:vscode-languageserver-textdocument --outfile=dist/bin.js",
+    "build": "tsc --project tsconfig.json && node esbuild.config.mjs",
     "typecheck": "tsc --project tsconfig.json --noEmit",
     "test": "vitest run"
   },
   "dependencies": {
+    "@ooxml/core": "workspace:*",
+    "@ooxml/parser": "workspace:*",
     "@ooxml-tools/ms-validator": "workspace:*",
     "@ooxml-tools/ms-validator-bin": "workspace:*",
     "@ooxml-tools/ooxml-core": "workspace:*",

@@ -19,10 +19,13 @@ import type {
   FileFormatVersion,
 } from "./protocol.js";
 import { publishAllPartDiagnostics } from "./diagnostics/publish.js";
+import { runSchemaDiagnostics } from "./diagnostics/schema.js";
 import { createHoverProvider } from "./providers/hover.js";
 import { createDefinitionProvider } from "./providers/definition.js";
 import { createCompletionProvider } from "./providers/completion.js";
 import { createFormattingProvider } from "./providers/formatting.js";
+import type { Diagnostic, OoxmlPackage } from "@ooxml-tools/ooxml-core";
+import { DiagnosticSeverity } from "@ooxml-tools/ooxml-core";
 import type { MsValidator } from "@ooxml-tools/ms-validator";
 import { createMsValidator } from "@ooxml-tools/ms-validator";
 import type { MsValidatorOptions } from "@ooxml-tools/ms-validator";
@@ -37,6 +40,48 @@ export interface ServerOptions {
   deepValidate?: DeepValidateMode;
   enableMsValidator?: boolean;
   msValidatorBinPath?: string;
+}
+
+const TEXT_DECODER = new TextDecoder();
+const MISSING_PART_PATTERN = /Part:\s*(\/[^"'`\r\n]+?)\s+doesn't exist in the package/i;
+
+function findRelationshipPartReferencing(
+  pkg: OoxmlPackage,
+  targetPartPath: string,
+): string | undefined {
+  const normalizedTarget = targetPartPath.startsWith("/")
+    ? targetPartPath.slice(1)
+    : targetPartPath;
+
+  for (const [partPath, part] of pkg.parts) {
+    if (!partPath.endsWith(".rels")) continue;
+    const text = TEXT_DECODER.decode(part.data);
+    if (text.includes(`Target="${normalizedTarget}"`) || text.includes(`Target='${normalizedTarget}'`)) {
+      return partPath;
+    }
+  }
+
+  return undefined;
+}
+
+function diagnosticFromMsValidatorError(
+  pkg: OoxmlPackage,
+  error: unknown,
+): Diagnostic | undefined {
+  const message = error instanceof Error ? error.message : String(error);
+  const match = MISSING_PART_PATTERN.exec(message);
+  if (match === null) return undefined;
+
+  const missingPartPath = match[1]!;
+  const relsPartPath = findRelationshipPartReferencing(pkg, missingPartPath) ?? "_rels/.rels";
+
+  return {
+    severity: DiagnosticSeverity.error,
+    code: "MSVAL_MISSING_PART",
+    message: `Relationship target "${missingPartPath}" does not exist in the package`,
+    source: "ms-validator",
+    partPath: relsPartPath,
+  };
 }
 
 // ─── createServer ─────────────────────────────────────────────────────────────
@@ -134,6 +179,11 @@ export function createServer(
       workspace.setMsDiagnostics(packageId, diags);
       publishAllPartDiagnostics(workspace, conn, packageId);
     }).catch((err: unknown) => {
+      const diagnostic = diagnosticFromMsValidatorError(entry.pkg, err);
+      if (diagnostic !== undefined) {
+        workspace.setMsDiagnostics(packageId, [diagnostic]);
+        publishAllPartDiagnostics(workspace, conn, packageId);
+      }
       conn.console.warn(`ms-validator error for ${packageId}: ${String(err)}`);
     });
   }
@@ -143,6 +193,10 @@ export function createServer(
     OOXML_PACKAGE_LOADED,
     (params: PackageLoadedParams): void => {
       workspace.loadPackage(params.packageId, params.kind, params.parts);
+      const entry = workspace.getEntry(params.packageId);
+      if (entry !== undefined) {
+        workspace.setSchemaDiagnostics(params.packageId, runSchemaDiagnostics(entry.pkg));
+      }
       publishAllPartDiagnostics(workspace, conn, params.packageId);
       scheduleMsValidation(params.packageId);
     },
@@ -153,6 +207,10 @@ export function createServer(
     OOXML_PART_UPDATED,
     (params: PartUpdatedParams): void => {
       workspace.updatePart(params.packageId, params.path, params.text);
+      const entry = workspace.getEntry(params.packageId);
+      if (entry !== undefined) {
+        workspace.setSchemaDiagnostics(params.packageId, runSchemaDiagnostics(entry.pkg));
+      }
       publishAllPartDiagnostics(workspace, conn, params.packageId);
       scheduleMsValidation(params.packageId);
     },
