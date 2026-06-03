@@ -7,6 +7,7 @@ import {
 import { normalizeError } from "./normalize.js";
 import { resolveBinPath } from "./binPath.js";
 import { packPackage } from "./pack.js";
+import { sanitizeDanglingRelationships } from "./sanitize.js";
 import type { FileFormatVersion, MsResponse } from "./protocol.js";
 import { LruCache, makeCacheKey } from "./cache.js";
 import { RequestMetrics } from "./metrics.js";
@@ -61,7 +62,15 @@ export class MsValidator {
     const cached = this.cache.get(cacheKey);
     if (cached !== undefined) return cached;
 
-    const zipBytes = packPackage(pkg);
+    // Drop relationships that point at parts missing from the package. The MS
+    // SDK aborts the whole validation when it hits such a dangling target
+    // (e.g. a rebuilt file that lost docProps/thumbnail.jpeg but kept its
+    // relationship); stripping them lets the rest of the package validate,
+    // and each dropped target is surfaced as its own diagnostic.
+    const { pkg: sanitizedPkg, diagnostics: danglingDiagnostics } =
+      sanitizeDanglingRelationships(pkg);
+
+    const zipBytes = packPackage(sanitizedPkg);
     // Avoid `String.fromCharCode(...zipBytes)` — spreading a multi-MB
     // Uint8Array as function arguments overflows the JS call stack on
     // large packages (e.g. a PPTX with many embedded xlsx).
@@ -79,7 +88,10 @@ export class MsValidator {
       throw new Error(`ms-validator error: ${res.error.message}`);
     }
 
-    const diagnostics = res.diagnostics.map(normalizeError);
+    const diagnostics = [
+      ...danglingDiagnostics,
+      ...res.diagnostics.map(normalizeError),
+    ];
     this.cache.set(cacheKey, diagnostics);
     return diagnostics;
   }

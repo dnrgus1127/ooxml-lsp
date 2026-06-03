@@ -1,8 +1,7 @@
 import fs from "node:fs";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { loadPackage } from "@ooxml-tools/ooxml-core";
+import { resolveBinPath } from "../src/binPath.js";
 import {
   buildXsdOnlyViolationDocx,
   buildXsdRowAttrTypeXlsx,
@@ -18,9 +17,15 @@ import {
 } from "@ooxml-tools/test-fixtures";
 import { createMsValidator, MsValidator } from "../src/index.js";
 
-const thisDir = path.dirname(fileURLToPath(import.meta.url));
-const binPath = path.resolve(thisDir, "../../ms-validator-bin/osx-arm64/ooxml-msvalidator");
-const binExists = fs.existsSync(binPath);
+// 현재 플랫폼/아치에 맞는 사이드카 바이너리를 해석한다. 바이너리가 없는 환경
+// (CI의 빌드 전 단계 등)에서는 resolveBinPath가 throw하므로 그 경우 스위트를 건너뛴다.
+let binPath: string | undefined;
+try {
+  binPath = resolveBinPath();
+} catch {
+  binPath = undefined;
+}
+const binExists = binPath !== undefined && fs.existsSync(binPath);
 
 async function loadBuf(buf: ArrayBuffer) {
   const { pkg } = await loadPackage(buf);

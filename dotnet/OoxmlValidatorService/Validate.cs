@@ -2,6 +2,7 @@ using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Validation;
 using System.IO.Compression;
+using System.Text.RegularExpressions;
 
 namespace OoxmlValidatorService;
 
@@ -53,16 +54,31 @@ internal static class Validator
                 return PackageType.Unknown;
 
             using var reader = new StreamReader(contentTypesEntry.Open());
-            var content = reader.ReadToEnd();
+            var content = reader.ReadToEnd().ToLowerInvariant();
 
-            // Check for well-known content-type fragments (both main document and
-            // template variants are covered by partial string matching).
-            if (content.Contains("wordprocessingml", StringComparison.OrdinalIgnoreCase))
-                return PackageType.Word;
-            if (content.Contains("spreadsheetml", StringComparison.OrdinalIgnoreCase))
-                return PackageType.Spreadsheet;
-            if (content.Contains("presentationml", StringComparison.OrdinalIgnoreCase))
+            // First pass: the package's *main* part decides the document type.
+            // Only the host's main part carries a ".main+xml" content type;
+            // embedded sub-packages (e.g. a PPTX chart's backing xlsx, or a
+            // DOCX embedding a PPTX) advertise their own *ml content types
+            // without ".main+xml" and would otherwise win on a naive substring
+            // match. The family token must sit inside the same content-type
+            // string as "main+xml" (no quote/angle/space allowed between them).
+            if (Regex.IsMatch(content, @"presentationml\.[a-z.+]*main\+xml"))
                 return PackageType.Presentation;
+            if (Regex.IsMatch(content, @"wordprocessingml\.[a-z.+]*main\+xml"))
+                return PackageType.Word;
+            if (Regex.IsMatch(content, @"spreadsheetml\.[a-z.+]*main\+xml"))
+                return PackageType.Spreadsheet;
+
+            // Fallback for malformed packages with no ".main+xml" content type.
+            // Spreadsheet is checked last so an embedded xlsx cannot shadow the
+            // host presentation/document type.
+            if (content.Contains("presentationml"))
+                return PackageType.Presentation;
+            if (content.Contains("wordprocessingml"))
+                return PackageType.Word;
+            if (content.Contains("spreadsheetml"))
+                return PackageType.Spreadsheet;
 
             return PackageType.Unknown;
         }
